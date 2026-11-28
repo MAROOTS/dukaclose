@@ -102,7 +102,7 @@ export default function AppLayout() {
                 <nav aria-label="Main" className="mt-5 min-h-0 flex-1 space-y-1 overflow-y-auto px-5 pb-4">
                     {items.map(({ to, label, icon: Icon, end }) => (
                         <NavLink key={to} to={to} end={end} className={sideLink}>
-                            <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                            <Icon className="h-4.5 w-4.5" aria-hidden="true" />
                             {label}
                         </NavLink>
                     ))}

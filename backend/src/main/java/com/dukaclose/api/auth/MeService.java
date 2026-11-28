@@ -28,7 +28,8 @@ public class MeService {
                 .toList();
 
         return new MeResponse(
-                new MeResponse.UserInfo(userId, principal.displayName(), principal.loginIdentifier()),
+                new MeResponse.UserInfo(userId, principal.displayName(), principal.loginIdentifier(),
+                        principal.mustChangePassword()),
                 businessInfos,
                 shopInfos);
     }

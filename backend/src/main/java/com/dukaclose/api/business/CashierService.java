@@ -3,6 +3,7 @@ package com.dukaclose.api.business;
 
 import com.dukaclose.api.audit.AuditKind;
 import com.dukaclose.api.audit.ChangeLogService;
+import com.dukaclose.api.auth.PasswordPolicy;
 import com.dukaclose.api.auth.User;
 import com.dukaclose.api.auth.UserRepository;
 import com.dukaclose.api.common.ApiException;
@@ -24,11 +25,14 @@ public class CashierService {
     private final ShopMembershipRepository shopMemberships;
     private final PasswordEncoder passwordEncoder;
     private final ChangeLogService changeLog;
+    private final PasswordPolicy policy;
     @Transactional
     public CashierResponse create(UUID ownerId, UUID businessId, CreateCashierRequest request) {
         access.requireBusinessOwner(ownerId, businessId);
 
         String phone = PhoneNumbers.normalise(request.phone());
+
+        policy.check(request.password(), request.displayName(), phone);
 
         Set<UUID> wanted = new HashSet<>(request.shopIds());
         List<Shop> targets = shops.findAllById(wanted);
@@ -44,6 +48,7 @@ public class CashierService {
         User user = users.save(new User(
                 request.displayName().trim(), phone, passwordEncoder.encode(request.password())));
         targets.forEach(s -> shopMemberships.save(new ShopMembership(s.getId(), user.getId(), Role.CASHIER)));
+        user.requirePasswordChange();      // the owner's temporary password works once
 
         List<String> shopNames = targets.stream().map(Shop::getName).sorted().toList();
         changeLog.record(businessId, null, AuditKind.CASHIER_CREATED, "USER", user.getId(), ownerId, null,

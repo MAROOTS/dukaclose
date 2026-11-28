@@ -48,4 +48,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ApiError("INVALID_REQUEST", "The value of " + e.getName() + " is not valid"));
     }
+
+    @ExceptionHandler(ThrottledException.class)
+    public ResponseEntity<ApiError> throttled(ThrottledException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(org.springframework.http.HttpHeaders.RETRY_AFTER, String.valueOf(e.getRetryAfterSeconds()))
+                .body(new ApiError(e.getCode(), e.getMessage()));
+    }
 }

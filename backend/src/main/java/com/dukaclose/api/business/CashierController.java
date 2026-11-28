@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 public class CashierController {
 
     private final CashierService cashiers;
+    private final StaffService staff;
 
     @PostMapping("/businesses/{businessId}/cashiers")
     @ResponseStatus(HttpStatus.CREATED)
@@ -42,5 +43,31 @@ public class CashierController {
     public void unassign(@AuthenticationPrincipal AppUserDetails me,
                          @PathVariable UUID shopId, @PathVariable UUID userId) {
         cashiers.unassign(me.userId(), shopId, userId);
+    }
+
+    @GetMapping("/businesses/{businessId}/cashiers")
+    public List<StaffService.StaffMember> staff(@AuthenticationPrincipal AppUserDetails me, @PathVariable UUID businessId) {
+        return staff.list(me.userId(), businessId);
+    }
+
+    @PostMapping("/businesses/{businessId}/cashiers/{userId}/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@AuthenticationPrincipal AppUserDetails me, @PathVariable UUID businessId,
+                              @PathVariable UUID userId, @Valid @RequestBody ResetPasswordRequest body) {
+        staff.resetPassword(me.userId(), businessId, userId, body.newPassword());
+    }
+
+    @PostMapping("/businesses/{businessId}/cashiers/{userId}/deactivate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deactivate(@AuthenticationPrincipal AppUserDetails me, @PathVariable UUID businessId,
+                           @PathVariable UUID userId) {
+        staff.deactivate(me.userId(), businessId, userId);
+    }
+
+    @PostMapping("/businesses/{businessId}/cashiers/{userId}/activate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void activate(@AuthenticationPrincipal AppUserDetails me, @PathVariable UUID businessId,
+                         @PathVariable UUID userId) {
+        staff.activate(me.userId(), businessId, userId);
     }
 }

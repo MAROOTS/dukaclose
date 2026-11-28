@@ -22,7 +22,9 @@ public enum AuditKind {
     REORDER_LEVEL_CHANGED(Category.SETUP, true), SHOP_CREATED(Category.SETUP, true),
 
     CASHIER_CREATED(Category.ACCESS, true), CASHIER_ASSIGNED(Category.ACCESS, true),
-    CASHIER_UNASSIGNED(Category.ACCESS, true);
+    CASHIER_UNASSIGNED(Category.ACCESS, true), PASSWORD_CHANGED(Category.ACCESS, true),
+    CASHIER_PASSWORD_RESET(Category.ACCESS, true), CASHIER_DEACTIVATED(Category.ACCESS, true),
+    CASHIER_REACTIVATED(Category.ACCESS, true);
 
     public enum Category { SALES, DENI, MONEY, STOCK, CLOSE, SETUP, ACCESS }
 

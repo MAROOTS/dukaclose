@@ -1,4 +1,3 @@
-// AppUserDetailsService.java
 package com.dukaclose.api.auth;
 
 import com.dukaclose.api.common.RecordStatus;
@@ -18,11 +17,12 @@ public class AppUserDetailsService implements UserDetailsService {
     public UserDetails loadUserByUsername(String loginIdentifier) {
         User user = users.findByLoginIdentifier(loginIdentifier)
                 .orElseThrow(() -> new UsernameNotFoundException("Unknown user"));
-        return new AppUserDetails(
-                user.getId(),
-                user.getDisplayName(),
-                user.getLoginIdentifier(),
-                user.getPasswordHash(),
-                user.getStatus() == RecordStatus.ACTIVE);
+        return toPrincipal(user);
+    }
+
+    public AppUserDetails toPrincipal(User user) {
+        return new AppUserDetails(user.getId(), user.getDisplayName(), user.getLoginIdentifier(),
+                user.getPasswordHash(), user.getStatus() == RecordStatus.ACTIVE, user.getSessionVersion(),
+                user.isMustChangePassword());
     }
 }

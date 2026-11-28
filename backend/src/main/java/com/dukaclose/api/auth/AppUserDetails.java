@@ -1,4 +1,3 @@
-// AppUserDetails.java
 package com.dukaclose.api.auth;
 
 import java.util.Collection;
@@ -12,7 +11,9 @@ public record AppUserDetails(
         String displayName,
         String loginIdentifier,
         String passwordHash,
-        boolean active) implements UserDetails {
+        boolean active,
+        int sessionVersion,
+        boolean mustChangePassword) implements UserDetails {
 
     @Override public Collection<? extends GrantedAuthority> getAuthorities() { return List.of(); }
     @Override public String getPassword() { return passwordHash; }
