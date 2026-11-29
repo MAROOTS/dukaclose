@@ -24,12 +24,15 @@ import DeniAgeingPage from './pages/DeniAgeingPage'
 import LowStockPage from './pages/LowStockPage'
 import OverviewPage from './pages/OverviewPage'
 import RecordsPage from './pages/RecordsPage'
+import ChangePasswordPage from "./pages/ChangePasswordPage";
+import StaffPage from "./pages/StaffPage";
 
 export default function App() {
     return (
         <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route element={<RequireAuth />}>
+                <Route path="account/password-required" element={<ChangePasswordPage standalone />} />
                 <Route element={<AppLayout />}>
                     <Route index element={<HomePage />} />
                     <Route path="stock" element={<InventoryPage />} />
@@ -38,7 +41,7 @@ export default function App() {
                         <Route path="stock/new" element={<NewItemPage />} />
                         <Route path="stock/import" element={<ImportPage />} />
                         <Route path="shops" element={<ShopsPage />} />
-                        <Route element={<OwnerLayout />}>
+                            <Route element={<OwnerLayout />}>
                             <Route path="owner" element={<OverviewPage />} />
                             <Route path="owner/closes" element={<CloseBoardPage />} />
                             <Route path="owner/deni" element={<DeniAgeingPage />} />
@@ -46,6 +49,7 @@ export default function App() {
                             <Route path="owner/records/:kind" element={<RecordsPage />} />
                             <Route path="owner/audit" element={<AuditPage />} />
                         </Route>
+                        <Route path="staff" element={<StaffPage />} />
                     </Route>
                     <Route path="sell" element={<SellPage />} />
                     <Route path="sales" element={<SalesPage />} />
@@ -56,6 +60,7 @@ export default function App() {
                     <Route path="close" element={<CloseDayPage />} />
                     <Route path="closes" element={<ClosesPage />} />
                     <Route path="closes/:date" element={<ClosedDayPage />} />
+                    <Route path="account/password" element={<ChangePasswordPage />} />
                 </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

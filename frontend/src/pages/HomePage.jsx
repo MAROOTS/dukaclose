@@ -47,8 +47,9 @@ export default function HomePage() {
             </p>
 
             {isOwner && (
-                <div className="mt-6">
+                <div className="mt-6 flex flex-wrap gap-3">
                     <Link to="/owner" className={buttonClass()}>Open the overview</Link>
+                    <Link to="/staff" className={`${buttonClass('quiet')} border border-line-strong`}>Manage staff</Link>
                 </div>
             )}
 

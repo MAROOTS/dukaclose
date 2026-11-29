@@ -92,6 +92,10 @@ export function auditTitle(e) {
         case 'CASHIER_CREATED': return `Cashier added: ${a.displayName}`
         case 'CASHIER_ASSIGNED': return `${a.cashier} assigned to ${a.shop}`
         case 'CASHIER_UNASSIGNED': return `${a.cashier} removed from ${a.shop}`
+        case 'PASSWORD_CHANGED': return `${a.displayName} changed their password`
+        case 'CASHIER_PASSWORD_RESET': return `Password reset for ${a.displayName}`
+        case 'CASHIER_DEACTIVATED': return `${a.displayName} was deactivated`
+        case 'CASHIER_REACTIVATED': return `${a.displayName} was reactivated`
         default: return e.kind
     }
 }

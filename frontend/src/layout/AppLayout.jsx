@@ -8,9 +8,9 @@ import {
     Package,
     Receipt,
     ShoppingCart,
-    Store,
+    Store, UserCog,
     Users,
-    Wallet
+    Wallet, KeyRound
 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { errorMessage } from '../api/client'
@@ -27,6 +27,7 @@ const NAV = [
     { to: '/deni', label: 'Deni', icon: Users },
     { to: '/money', label: 'Money', icon: Wallet },
     { to: '/stock', label: 'Stock', icon: Package },
+    { to: '/staff', label: 'Staff', icon: UserCog, ownerOnly: true, sidebarOnly: true },
     { to: '/shops', label: 'Shops', icon: Building2, ownerOnly: true, sidebarOnly: true },
     { to: '/close', label: 'Close day', icon: Moon, sidebarOnly: true },
     { to: '/closes', label: 'Past days', icon: CalendarCheck, sidebarOnly: true },
@@ -118,11 +119,15 @@ export default function AppLayout() {
                             <div className="text-sm text-ink-soft">{isOwner ? 'Owner' : 'Cashier'}</div>
                         </div>
                     </div>
+                    <NavLink to="/account/password" className={sideLink}>
+                        <KeyRound className="h-4.5 w-4.5" aria-hidden="true" />
+                        Change password
+                    </NavLink>
                     <button
                         onClick={handleLogout}
                         className="mt-3 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium text-ink-soft transition-colors hover:bg-ink/5 hover:text-ink"
                     >
-                        <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
+                        <LogOut className="h-4.5 w-4.5" aria-hidden="true" />
                         Log out
                     </button>
                 </div>
@@ -135,6 +140,10 @@ export default function AppLayout() {
                     <div className="min-w-0 flex-1">
                         <ShopSwitcher />
                     </div>
+                    <Link to="/account/password" aria-label="Change password"
+                          className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft hover:bg-ink/5">
+                        <KeyRound className="h-5 w-5" />
+                    </Link>
                     <button
                         onClick={handleLogout}
                         aria-label="Log out"
