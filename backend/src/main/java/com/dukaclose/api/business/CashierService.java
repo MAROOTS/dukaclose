@@ -41,8 +41,14 @@ public class CashierService {
         if (!valid) {
             throw ApiException.badRequest("INVALID_SHOPS", "One or more shops do not belong to this business");
         }
-        if (users.existsByLoginIdentifier(phone)) {
-            throw ApiException.conflict("PHONE_TAKEN", "That phone number is already registered");
+        Optional<User> taken = users.findByLoginIdentifier(phone);
+        if (taken.isPresent()) {
+            List<UUID> businessShopIds = shops.findByBusinessId(businessId).stream().map(Shop::getId).toList();
+            boolean onYourTeam = shopMemberships.existsByShopIdInAndUserId(businessShopIds, taken.get().getId());
+            // Only tell an owner about their own people. For anyone else's number the answer is neutral.
+            throw onYourTeam
+                    ? ApiException.conflict("PHONE_TAKEN", "That person is already on your team. Find them on the Staff page.")
+                    : ApiException.conflict("PHONE_UNAVAILABLE", "That phone number cannot be used. Ask for a different one.");
         }
 
         User user = users.save(new User(

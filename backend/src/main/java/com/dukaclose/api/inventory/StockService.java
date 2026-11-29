@@ -5,6 +5,7 @@ import com.dukaclose.api.auth.UserRepository;
 import com.dukaclose.api.business.AccessService;
 import com.dukaclose.api.business.Shop;
 import com.dukaclose.api.common.ApiException;
+import com.dukaclose.api.common.IdempotencyLock;
 import com.dukaclose.api.common.RecordStatus;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -16,6 +17,7 @@ import com.dukaclose.api.day.ShopDay;
 import com.dukaclose.api.day.ShopDayRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,8 +33,9 @@ public class StockService {
     private final StockMovementRepository movements;
     private final UserRepository users;
     private final ShopDayRepository days;
-
-
+    private final IdempotencyLock locks;
+    private final JdbcTemplate jdbc;
+    
   public  record Mismatch(UUID itemId, BigDecimal onHand, BigDecimal ledgerSum) {}
 
     private UUID openDayId(UUID shopId) {
@@ -53,6 +56,7 @@ public class StockService {
 
     private MovementResponse stockIn(MovementType type, UUID userId, UUID shopId, UUID itemId, StockInRequest req) {
         Shop shop = access.requireShopOwner(userId, shopId).shop();
+        locks.acquire(shopId, req.requestId());
 
         Optional<StockMovement> replay = movements.findByShopIdAndRequestId(shopId, req.requestId());
         if (replay.isPresent()) {
@@ -62,12 +66,15 @@ public class StockService {
         Item item = activeItem(shop, itemId);
         BigDecimal quantity = resolveQuantity(item, req.quantity(), req.packs());
 
+        // Lock order everywhere: the day first, then the stock row. A sale does the same.
+        UUID dayId = openDayId(shopId);
+        ShopInventory row = lockOrCreate(shop, itemId);
+
+        // checked under the row lock, so two people recording opening stock at once cannot both pass
         if (type == MovementType.OPENING && movements.existsByShopIdAndItemId(shopId, itemId)) {
             throw ApiException.conflict("OPENING_ALREADY_SET",
                     "Opening stock was already recorded for this item. Use a receipt or an adjustment instead.");
         }
-
-        ShopInventory row = lockOrCreate(shop, itemId);
 
         BigDecimal paid = BigDecimal.valueOf(req.totalCostMinor());
         BigDecimal newOnHand = row.getOnHand().add(quantity);
@@ -77,7 +84,7 @@ public class StockService {
 
         row.applyStockIn(newOnHand, newAverage);
         StockMovement movement = movements.saveAndFlush(new StockMovement(
-                shop.getBusinessId(), shopId, openDayId(shopId), itemId, req.requestId(), type, quantity, newOnHand,
+                shop.getBusinessId(), shopId, dayId, itemId, req.requestId(), type, quantity, newOnHand,
                 unitCost, req.totalCostMinor(), null, cleanNote(req.note()), userId));
         return MovementResponse.of(movement, nameOf(userId));
     }
@@ -87,6 +94,7 @@ public class StockService {
     @Transactional
     public MovementResponse adjust(UUID userId, UUID shopId, UUID itemId, AdjustStockRequest req) {
         Shop shop = access.requireShopOwner(userId, shopId).shop();
+        locks.acquire(shopId, req.requestId());
 
         Optional<StockMovement> replay = movements.findByShopIdAndRequestId(shopId, req.requestId());
         if (replay.isPresent()) {
@@ -104,20 +112,20 @@ public class StockService {
         }
         delta = delta.setScale(3, RoundingMode.UNNECESSARY);
 
+        UUID dayId = openDayId(shopId);                         // the day first, then the stock row
         ShopInventory row = delta.signum() > 0
                 ? lockOrCreate(shop, itemId)
-                : inventory.findForUpdate(shopId, itemId)
-                .orElseThrow(() -> insufficient(BigDecimal.ZERO));
+                : inventory.findForUpdate(shopId, itemId).orElseThrow(() -> insufficient(BigDecimal.ZERO));
 
         BigDecimal newOnHand = row.getOnHand().add(delta);
         if (newOnHand.signum() < 0) {
             throw insufficient(row.getOnHand());
         }
 
-        BigDecimal costAtTheTime = row.getAverageCost();     // stock leaves (or is found) at the current average
+        BigDecimal costAtTheTime = row.getAverageCost();        // stock leaves (or is found) at the current average
         row.applyAdjustment(newOnHand);
         StockMovement movement = movements.saveAndFlush(new StockMovement(
-                shop.getBusinessId(), shopId,openDayId(shopId), itemId, req.requestId(), MovementType.ADJUSTMENT, delta, newOnHand,
+                shop.getBusinessId(), shopId, dayId, itemId, req.requestId(), MovementType.ADJUSTMENT, delta, newOnHand,
                 costAtTheTime, null, req.reason(), cleanNote(req.note()), userId));
         return MovementResponse.of(movement, nameOf(userId));
     }
@@ -167,10 +175,12 @@ public class StockService {
                 .orElseThrow(() -> ApiException.notFound("ITEM_NOT_FOUND", "No such item in this business"));
     }
 
+    /** Creating the row cannot collide with another request creating it at the same moment. */
     private ShopInventory lockOrCreate(Shop shop, UUID itemId) {
-        return inventory.findForUpdate(shop.getId(), itemId)
-                .orElseGet(() -> inventory.saveAndFlush(
-                        new ShopInventory(shop.getId(), shop.getBusinessId(), itemId, null)));
+        jdbc.update("insert into shop_inventory (id, shop_id, business_id, item_id) "
+                        + "values (gen_random_uuid(), ?, ?, ?) on conflict (shop_id, item_id) do nothing",
+                shop.getId(), shop.getBusinessId(), itemId);
+        return inventory.findForUpdate(shop.getId(), itemId).orElseThrow();
     }
 
     private BigDecimal resolveQuantity(Item item, BigDecimal quantity, BigDecimal packs) {

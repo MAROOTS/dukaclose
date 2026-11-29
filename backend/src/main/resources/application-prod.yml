@@ -1,0 +1,33 @@
+# Everything that differs in production. No defaults for secrets: a missing one stops the start-up.
+spring:
+  datasource:
+    url: ${DUKA_DB_URL}
+    username: ${DUKA_DB_USER}
+    password: ${DUKA_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DUKA_DB_POOL_SIZE:10}
+      connection-timeout: 10000
+      max-lifetime: 1500000
+      data-source-properties:
+        # a stuck lock fails loudly after 15s instead of hanging a cashier's phone
+        options: "-c lock_timeout=15000 -c statement_timeout=30000 -c idle_in_transaction_session_timeout=60000"
+  jpa:
+    show-sql: false
+
+server:
+  forward-headers-strategy: native
+  servlet:
+    session:
+      cookie:
+        secure: true
+        same-site: lax
+  tomcat:
+    remoteip:
+      remote-ip-header: x-forwarded-for
+      protocol-header: x-forwarded-proto
+
+logging:
+  level:
+    root: INFO
+    com.dukaclose: INFO
+    org.hibernate.SQL: WARN

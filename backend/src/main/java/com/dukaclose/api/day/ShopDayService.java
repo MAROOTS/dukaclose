@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,8 +62,14 @@ public class ShopDayService {
         }
 
         LastClose last = lastClose(shopId);
-        ShopDay day = days.saveAndFlush(new ShopDay(shopId, shop.getBusinessId(), today,
-                request.openingFloatMinor(), userId, last == null ? null : last.countedMinor()));
+        ShopDay day;
+        try {
+            day = days.saveAndFlush(new ShopDay(shopId, shop.getBusinessId(), today,
+                    request.openingFloatMinor(), userId, last == null ? null : last.countedMinor()));
+        } catch (DataIntegrityViolationException e) {
+            // two people opened the same day at the same moment: the database let one of them in
+            throw ApiException.conflict("DAY_ALREADY_OPEN", "Today is already open.");
+        }
         return toResponse(day, today, ctx.role() == Role.OWNER);
     }
 

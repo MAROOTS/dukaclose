@@ -1,5 +1,6 @@
 package com.dukaclose.api.auth;
 
+import com.dukaclose.api.common.RequestContextFilter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -9,6 +10,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
+import org.slf4j.MDC;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
@@ -52,13 +54,17 @@ public final class SessionGuardFilter extends OncePerRequestFilter {
                 if (session != null) {
                     session.invalidate();
                 }
-            } else if (rows.get(0).mustChange() && !ALLOWED_WHILE_PASSWORD_MUST_CHANGE.contains(request.getRequestURI())) {
-                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-                response.getWriter().write("{\"code\":\"PASSWORD_CHANGE_REQUIRED\","
-                        + "\"message\":\"Choose your own password before you continue.\"}");
-                return;
+            } else {
+                MDC.put(RequestContextFilter.USER_ID, principal.userId().toString());
+                if (rows.get(0).mustChange()
+                        && !ALLOWED_WHILE_PASSWORD_MUST_CHANGE.contains(request.getRequestURI())) {
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                    response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+                    response.getWriter().write("{\"code\":\"PASSWORD_CHANGE_REQUIRED\","
+                            + "\"message\":\"Choose your own password before you continue.\"}");
+                    return;
+                }
             }
         }
         chain.doFilter(request, response);

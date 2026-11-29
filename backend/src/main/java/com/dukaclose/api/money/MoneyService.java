@@ -7,6 +7,7 @@ import com.dukaclose.api.business.Role;
 import com.dukaclose.api.business.Shop;
 import com.dukaclose.api.common.ApiException;
 import com.dukaclose.api.common.Hashing;
+import com.dukaclose.api.common.IdempotencyLock;
 import com.dukaclose.api.day.BusinessClock;
 import com.dukaclose.api.day.DayStatus;
 import com.dukaclose.api.day.ShopDay;
@@ -33,12 +34,13 @@ public class MoneyService {
     private final MoneyMovementReversalRepository reversals;
     private final UserRepository users;
     private final BusinessClock clock;
-
+    private final IdempotencyLock locks;
     public record Result(MoneyResponse movement, boolean replayed) {}
 
     @Transactional
     public Result create(UUID userId, UUID shopId, UUID key, MoneyRequest request) {
         Shop shop = access.requireShopAccess(userId, shopId).shop();
+        locks.acquire(shopId, key);
         String note = request.note().trim();
         String hash = Hashing.sha256Hex(request.category() + ":" + request.method() + ":"
                 + request.amountMinor() + ":" + note);
