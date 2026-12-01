@@ -1,0 +1,91 @@
+{
+	admin off
+	email {$DUKA_ACME_EMAIL}
+	order rate_limit before basicauth
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$DUKA_DOMAIN} {
+	encode zstd gzip
+
+	# The access log keeps who and what, never secrets: no request headers (cookies), no response
+	# headers (Set-Cookie carries the session id) and no search terms (they are names and phone numbers).
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 20MiB
+			roll_keep 10
+			roll_keep_for 720h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+				resp_headers delete
+				request>uri query {
+					delete q
+				}
+			}
+		}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=15552000"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+
+	@login path /api/v1/auth/login
+	rate_limit @login {
+		zone login {
+			key {remote_host}
+			events 20
+			window 5m
+		}
+	}
+
+	@api path /api/*
+	rate_limit @api {
+		zone api {
+			key {remote_host}
+			events 600
+			window 1m
+		}
+	}
+
+	# Operational endpoints exist only inside the Docker network
+	handle /actuator/* {
+		respond "Not found" 404
+	}
+
+	handle /api/* {
+		request_body {
+			max_size 2MB
+		}
+		reverse_proxy api:8080 {
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 60s
+			}
+		}
+	}
+
+	handle {
+		root * /srv
+		header {
+			Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+			Referrer-Policy "no-referrer"
+			X-Frame-Options "DENY"
+			Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		}
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@shell not path /assets/*
+		header @shell Cache-Control "no-cache"
+		@manifest path /manifest.webmanifest
+		header @manifest Content-Type "application/manifest+json"
+		try_files {path} /index.html
+		file_server
+	}
+}

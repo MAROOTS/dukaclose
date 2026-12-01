@@ -1,0 +1,93 @@
+name: duka
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: postgres
+      DUKA_DB_PASSWORD: ${DUKA_DB_PASSWORD:?set DUKA_DB_PASSWORD in .env}
+      TZ: UTC
+    command: >
+      postgres
+      -c shared_buffers=${PG_SHARED_BUFFERS:-512MB}
+      -c max_connections=60
+      -c timezone=UTC
+      -c log_min_duration_statement=500
+      -c log_lock_waits=on
+      -c deadlock_timeout=1s
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  api:
+    image: ${DUKA_REGISTRY:?set DUKA_REGISTRY in .env}/duka-api:${DUKA_TAG:?no version selected}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DUKA_DB_URL: jdbc:postgresql://db:5432/duka_close
+      DUKA_DB_USER: duka_app
+      DUKA_DB_PASSWORD: ${DUKA_DB_PASSWORD}
+      DUKA_BOOTSTRAP_ENABLED: ${DUKA_BOOTSTRAP_ENABLED:-false}
+      DUKA_BOOTSTRAP_BUSINESS_NAME: ${DUKA_BOOTSTRAP_BUSINESS_NAME:-}
+      DUKA_BOOTSTRAP_OWNER_NAME: ${DUKA_BOOTSTRAP_OWNER_NAME:-}
+      DUKA_BOOTSTRAP_OWNER_PHONE: ${DUKA_BOOTSTRAP_OWNER_PHONE:-}
+      DUKA_BOOTSTRAP_OWNER_PASSWORD: ${DUKA_BOOTSTRAP_OWNER_PASSWORD:-}
+      TZ: UTC
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${API_MEM_LIMIT:-1g}
+    stop_grace_period: 40s
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health/readiness || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    logging: *logging
+
+  web:
+    image: ${DUKA_REGISTRY}/duka-web:${DUKA_TAG}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
+    environment:
+      DUKA_DOMAIN: ${DUKA_DOMAIN:?set DUKA_DOMAIN in .env}
+      DUKA_ACME_EMAIL: ${DUKA_ACME_EMAIL:?set DUKA_ACME_EMAIL in .env}
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - /var/log/duka/caddy:/var/log/caddy
+    logging: *logging
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

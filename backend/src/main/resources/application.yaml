@@ -17,6 +17,9 @@ spring:
     enabled: true
   lifecycle:
     timeout-per-shutdown-phase: 30s
+  web:
+    error:
+      include-message: never
 
 server:
   port: 8080
@@ -29,7 +32,6 @@ server:
         same-site: lax
         secure: false          # production turns this on
   error:
-    include-message: never
     include-stacktrace: never
     include-binding-errors: never
     include-exception: false

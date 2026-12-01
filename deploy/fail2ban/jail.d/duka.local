@@ -1,0 +1,11 @@
+[duka-caddy]
+enabled   = true
+filter    = duka-caddy
+logpath   = /var/log/duka/caddy/access.log
+port      = http,https
+maxretry  = 15
+findtime  = 10m
+bantime   = 1h
+banaction = iptables-multiport
+# Docker publishes ports through its own chain, so a ban must go there to have any effect
+chain     = DOCKER-USER
