@@ -2,12 +2,14 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
+  workflow_dispatch:        # the "Run workflow" button: this is how you deploy
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # a newer push replaces an older push run, but nothing ever cancels a deploy that is under way
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   backend:
@@ -55,7 +57,7 @@ jobs:
 
   images:
     needs: [backend, frontend]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -87,8 +89,9 @@ jobs:
 
   deploy:
     needs: images
+    # Only when you press "Run workflow". A normal push never touches the server.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # Turn on "Required reviewers" for this environment, so a deploy waits for your approval
     environment: production
     steps:
       - name: Deploy this exact commit
