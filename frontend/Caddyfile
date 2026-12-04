@@ -1,17 +1,20 @@
 {
 	admin off
-	email {$DUKA_ACME_EMAIL}
+	auto_https off
 	order rate_limit before basicauth
 	servers {
-		protocols h1 h2
+		protocols h1
+		# Only the front proxy (a private address) may tell us the real client address
+		trusted_proxies static private_ranges
+		client_ip_headers X-Forwarded-For
 	}
 }
 
-{$DUKA_DOMAIN} {
+:80 {
 	encode zstd gzip
 
 	# The access log keeps who and what, never secrets: no request headers (cookies), no response
-	# headers (Set-Cookie carries the session id) and no search terms (they are names and phone numbers).
+	# headers (Set-Cookie carries the session id) and no search terms (names and phone numbers).
 	log {
 		output file /var/log/caddy/access.log {
 			roll_size 20MiB
@@ -31,7 +34,6 @@
 	}
 
 	header {
-		Strict-Transport-Security "max-age=15552000"
 		X-Content-Type-Options "nosniff"
 		-Server
 	}
@@ -39,7 +41,7 @@
 	@login path /api/v1/auth/login
 	rate_limit @login {
 		zone login {
-			key {remote_host}
+			key {http.vars.client_ip}
 			events 20
 			window 5m
 		}
@@ -48,7 +50,7 @@
 	@api path /api/*
 	rate_limit @api {
 		zone api {
-			key {remote_host}
+			key {http.vars.client_ip}
 			events 600
 			window 1m
 		}

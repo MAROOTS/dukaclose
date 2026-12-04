@@ -1,0 +1,9 @@
+{
+	admin off
+}
+
+localhost {
+	header Strict-Transport-Security "max-age=15552000"
+	header -Server
+	reverse_proxy duka-web:80
+}

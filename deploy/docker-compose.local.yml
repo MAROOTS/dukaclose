@@ -5,3 +5,16 @@ services:
   web:
     build:
       context: ../frontend
+  front:
+    image: caddy:2-alpine
+    ports:
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
+    volumes:
+      - ./local-front/Caddyfile:/etc/caddy/Caddyfile:ro
+      - local_front_data:/data
+    networks: [edge]
+    depends_on: [web]
+
+volumes:
+  local_front_data:
