@@ -1,3 +1,5 @@
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5433/duka_close_test
+    hikari:
+      maximum-pool-size: 30
