@@ -218,7 +218,7 @@ class SalesApiTest extends AbstractApiTest {
         sell(cashier, a1, body(oneKg, pay("CASH", 10000) + "," + pay("CASH", 9000)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_ALLOCATION"));
         sell(cashier, a1, body(oneKg, pay("CASH", 10000) + "," + pay("DENI", 9000)))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("DENI_NOT_AVAILABLE"));
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("CUSTOMER_REQUIRED"));
         sell(cashier, a1, body(oneKg, pay("CASH", 0)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
         sell(cashier, a1, body(oneKg, pay("CASH", -5)))

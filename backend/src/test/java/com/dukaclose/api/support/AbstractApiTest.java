@@ -41,7 +41,11 @@ public abstract class AbstractApiTest {
 
     @BeforeEach
     protected void buildMockMvc() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        mvc = MockMvcBuilders.webAppContextSetup(context)
+
+                .apply(springSecurity())
+                .alwaysDo(org.springframework.test.web.servlet.result.MockMvcResultHandlers.print())
+                .build();
     }
 
     protected User newUser(String name, String phone, String password) {

@@ -24,7 +24,7 @@ public class ShopService {
         if (shops.existsByBusinessIdAndName(business.getId(), name)) {
             throw ApiException.conflict("SHOP_NAME_TAKEN", "You already have a shop with that name");
         }
-        Shop shop = shops.save(new Shop(business.getId(), name));
+        Shop shop = shops.saveAndFlush(new Shop(business.getId(), name));
         changeLog.record(business.getId(), shop.getId(), AuditKind.SHOP_CREATED, "SHOP", shop.getId(), userId, null,
                 ChangeLogService.map("name", name));
         return ShopResponse.of(shop, Role.OWNER);

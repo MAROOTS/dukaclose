@@ -36,8 +36,16 @@ public class GlobalExceptionHandler {
     // Safety net: if two requests race past our pre-checks, the database constraint still wins
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiError> integrity(DataIntegrityViolationException e) {
+        log.warn("Database constraint refused a write: {}", e.getMostSpecificCause().getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ApiError("CONFLICT", "That record already exists or conflicts with existing data"));
+    }
+
+    @ExceptionHandler(ThrottledException.class)
+    public ResponseEntity<ApiError> throttled(ThrottledException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getRetryAfterSeconds()))
+                .body(new ApiError(e.getCode(), e.getMessage()));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

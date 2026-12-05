@@ -45,6 +45,8 @@ public class AccountService {
         policy.check(next, user.getDisplayName(), user.getLoginIdentifier());
 
         user.changePassword(encoder.encode(next));
+        // The session guard checks this version through JDBC on the next request.
+        users.flush();
         for (UUID businessId : businessIdsOf(userId)) {
             changeLog.record(businessId, null, AuditKind.PASSWORD_CHANGED, "USER", userId, userId, null,
                     ChangeLogService.map("displayName", user.getDisplayName()));

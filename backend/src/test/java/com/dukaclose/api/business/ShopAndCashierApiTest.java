@@ -111,9 +111,14 @@ class ShopAndCashierApiTest extends AbstractApiTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.phone").value("+254712345678"));
 
-        // Both spellings of the number now log in, and she sees only Limuru
+        // Both spellings sign in. A new cashier must choose their own password before anything else
         loginAs("0712345678", "temp-pass-1");
-        doGet(loginAs("+254712345678", "temp-pass-1"), "/api/v1/shops")
+        MockHttpSession fresh = loginAs("+254712345678", "temp-pass-1");
+        doGet(fresh, "/api/v1/shops").andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("PASSWORD_CHANGE_REQUIRED"));
+        doPost(fresh, "/api/v1/auth/change-password",
+                "{\"currentPassword\":\"temp-pass-1\",\"newPassword\":\"My-own-pass-9\"}").andExpect(status().isOk());
+        doGet(fresh, "/api/v1/shops")
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].name").value("Limuru"));
     }
