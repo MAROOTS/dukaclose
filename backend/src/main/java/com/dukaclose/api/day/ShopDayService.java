@@ -56,7 +56,12 @@ public class ShopDayService {
             }
             throw ApiException.conflict("DAY_ALREADY_OPEN", "Today is already open.");
         }
-        if (days.existsByShopIdAndBusinessDate(shopId, today)) {
+        Optional<ShopDay> todays = days.findByShopIdAndBusinessDate(shopId, today);
+        if (todays.isPresent()) {
+            // Someone may have opened it between our first look and this one: that is "already open", not "closed"
+            if (todays.get().getStatus() == DayStatus.OPEN) {
+                throw ApiException.conflict("DAY_ALREADY_OPEN", "Today is already open.");
+            }
             throw ApiException.conflict("DAY_ALREADY_CLOSED",
                     "Today was already closed. A new day can be opened tomorrow.");
         }
