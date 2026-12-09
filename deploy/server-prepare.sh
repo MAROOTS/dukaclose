@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage (as an admin):  sudo ./server-prepare.sh "<ci deploy public key>"
+# Usage (as an admin):  sudo ./server-prepare.sh "<ci deploy public key>" ["<backup public key>"]
 # For a server that ALREADY runs other sites. It adds only what Duka Close needs and changes nothing else.
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Run with sudo." >&2; exit 1; }
@@ -9,13 +9,23 @@ EDGE_NETWORK="${DUKA_EDGE_NETWORK:-edge}"
 command -v docker >/dev/null || { echo "Docker is not installed on this server." >&2; exit 1; }
 docker compose version >/dev/null
 
-# a user that can run exactly one thing over SSH: the deploy script
+# a user that can run exactly one thing over SSH: the deploy script.
+# A second key, if one was already installed, may only pull a database dump.
 id deploy >/dev/null 2>&1 || adduser --disabled-password --gecos "" deploy
 usermod -aG docker deploy
 install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
-echo "command=\"/opt/duka/deploy-entry.sh\",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty $DEPLOY_KEY" > /home/deploy/.ssh/authorized_keys
-chown deploy:deploy /home/deploy/.ssh/authorized_keys
-chmod 600 /home/deploy/.ssh/authorized_keys
+auth=/home/deploy/.ssh/authorized_keys
+backup_lines="$(grep 'backup-entry.sh' "$auth" 2>/dev/null || true)"
+{
+  echo "command=\"/opt/duka/deploy-entry.sh\",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty $DEPLOY_KEY"
+  if [ -n "${2:-}" ]; then
+    echo "command=\"/opt/duka/backup-entry.sh\",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty $2"
+  elif [ -n "$backup_lines" ]; then
+    printf '%s\n' "$backup_lines"
+  fi
+} > "$auth"
+chown deploy:deploy "$auth"
+chmod 600 "$auth"
 
 # where our files and our (secret-free) access log live
 install -d -m 750 -o deploy -g deploy /opt/duka

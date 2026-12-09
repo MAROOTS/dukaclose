@@ -2,6 +2,7 @@ node_modules/
 target/
 .env
 .idea/
-.vscode/deploy/.env
+.vscode/
+deploy/.env
 deploy/.env.local
-.env
+deploy/backups/

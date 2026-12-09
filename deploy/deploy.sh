@@ -33,8 +33,8 @@ wait_healthy() {
 
 echo "Deploying $target (running now: $current)"
 
-# Step 31 adds backup.sh. When it exists, a failed backup stops the deploy.
-if [ -x ./backup.sh ]; then ./backup.sh pre-deploy; fi
+# A dump that fails here stops the deploy. There would be nothing to put back.
+if [ -f ./backup.sh ]; then bash ./backup.sh pre-deploy; fi
 
 compose "$target" pull api web
 compose "$target" up -d --remove-orphans
