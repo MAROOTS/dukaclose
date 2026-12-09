@@ -1,0 +1,6 @@
+[Unit]
+Description=Duka Close off-server backup and restore drill
+
+[Service]
+Type=oneshot
+ExecStart=%h/duka-close/deploy/nightly.sh
