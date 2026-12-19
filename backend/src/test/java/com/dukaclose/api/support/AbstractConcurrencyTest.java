@@ -61,9 +61,12 @@ public abstract class AbstractConcurrencyTest {
         truncate();
     }
 
+    /** Reference data the migrations seed and the rest of the schema relies on: never wiped. */
+    private static final List<String> SEEDED = List.of("flyway_schema_history", "plans", "platform_settings");
+
     private void truncate() {
-        List<String> tables = jdbc.queryForList("select tablename from pg_tables where schemaname = 'public' "
-                + "and tablename <> 'flyway_schema_history'", String.class);
+        List<String> tables = jdbc.queryForList("select tablename from pg_tables where schemaname = 'public'", String.class)
+                .stream().filter(t -> !SEEDED.contains(t)).toList();
         jdbc.execute("TRUNCATE " + String.join(", ", tables) + " RESTART IDENTITY CASCADE");
     }
 
