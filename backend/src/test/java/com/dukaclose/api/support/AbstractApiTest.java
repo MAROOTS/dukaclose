@@ -8,10 +8,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.dukaclose.api.auth.User;
 import com.dukaclose.api.auth.UserRepository;
 import com.dukaclose.api.business.*;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
@@ -36,6 +40,8 @@ public abstract class AbstractApiTest {
     @Autowired protected ShopRepository shops;
     @Autowired protected BusinessMembershipRepository businessMemberships;
     @Autowired protected ShopMembershipRepository shopMemberships;
+    @Autowired private JdbcTemplate supportJdbc;
+    @PersistenceContext private EntityManager supportEm;
 
     protected MockMvc mvc;
 
@@ -46,6 +52,21 @@ public abstract class AbstractApiTest {
                 .apply(springSecurity())
                 .alwaysDo(org.springframework.test.web.servlet.result.MockMvcResultHandlers.print())
                 .build();
+    }
+
+    /** Puts a business on a plan. A new business starts on the Starter trial, which allows one shop. */
+    protected void onPlan(Business business, String planCode) {
+        supportEm.flush();                                    // the subscription row is made by the business insert
+        supportJdbc.update("update business_subscriptions set plan_id = (select id from plans where code = ?) "
+                + "where business_id = ?", planCode, business.getId());
+    }
+
+    /** Sets a business's subscription by hand. override: null, PENDING, SUSPENDED or CANCELLED. */
+    protected void subscription(Business business, String override, LocalDate trialEndsOn, LocalDate paidUntil,
+                                boolean billingExempt) {
+        supportEm.flush();
+        supportJdbc.update("update business_subscriptions set state_override = ?, trial_ends_on = ?, paid_until = ?, "
+                + "billing_exempt = ? where business_id = ?", override, trialEndsOn, paidUntil, billingExempt, business.getId());
     }
 
     protected User newUser(String name, String phone, String password) {

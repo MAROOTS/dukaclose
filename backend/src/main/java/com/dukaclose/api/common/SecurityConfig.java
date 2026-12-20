@@ -1,6 +1,8 @@
 package com.dukaclose.api.common;
 
 import com.dukaclose.api.auth.SessionGuardFilter;
+import com.dukaclose.api.platform.SubscriptionFilter;
+import com.dukaclose.api.platform.SubscriptionService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -48,13 +50,15 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, JdbcTemplate jdbc) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, JdbcTemplate jdbc, SubscriptionService subscriptions) throws Exception {
         http
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
                 .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
                 .addFilterBefore(new SessionGuardFilter(jdbc), AuthorizationFilter.class)
+                // after the session guard: only a live session with its own password reaches the subscription check
+                .addFilterAfter(new SubscriptionFilter(subscriptions), SessionGuardFilter.class)
                 .headers(headers -> headers
                         .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
                         .referrerPolicy(ref -> ref.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))

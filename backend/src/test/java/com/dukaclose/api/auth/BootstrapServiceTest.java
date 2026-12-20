@@ -56,6 +56,18 @@ class BootstrapServiceTest {
     }
 
     @Test
+    void theFirstOwnerRunsThePlatformAndTheirBusinessIsNeverBilled() {
+        bootstrap.createFirstOwner("Duka Yetu", "Amina", "0712000111", PASSWORD);
+
+        User owner = users.findByLoginIdentifier("+254712000111").orElseThrow();
+        assertThat(jdbc.queryForList("select user_id from platform_admins", java.util.UUID.class))
+                .containsExactly(owner.getId());
+        assertThat(jdbc.queryForObject("select p.code || ' ' || s.billing_exempt || ' ' || coalesce(s.state_override, '-') "
+                + "|| ' ' || coalesce(s.trial_ends_on::text, '-') from business_subscriptions s join plans p on p.id = s.plan_id",
+                String.class)).isEqualTo("BUSINESS true - -");
+    }
+
+    @Test
     void itDoesNothingOnceAnyoneExists() {
         bootstrap.createFirstOwner("Duka Yetu", "Amina", "0712000111", PASSWORD);
 

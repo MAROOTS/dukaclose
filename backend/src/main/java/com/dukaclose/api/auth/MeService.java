@@ -2,6 +2,7 @@ package com.dukaclose.api.auth;
 
 import com.dukaclose.api.business.AccessService;
 import com.dukaclose.api.business.Role;
+import com.dukaclose.api.platform.PlatformAdmins;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class MeService {
 
     private final AccessService access;
+    private final PlatformAdmins platformAdmins;
 
     @Transactional(readOnly = true)
     public MeResponse me(AppUserDetails principal) {
@@ -29,7 +31,7 @@ public class MeService {
 
         return new MeResponse(
                 new MeResponse.UserInfo(userId, principal.displayName(), principal.loginIdentifier(),
-                        principal.mustChangePassword()),
+                        principal.mustChangePassword(), platformAdmins.isAdmin(userId)),
                 businessInfos,
                 shopInfos);
     }

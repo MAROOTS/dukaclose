@@ -51,6 +51,7 @@ class ShopAndCashierApiTest extends AbstractApiTest {
 
     @Test
     void ownerCreatesShop() throws Exception {
+        onPlan(business, "BUSINESS");                       // the fixture already has two shops
         doPost(loginAs(OWNER, "owner123"), "/api/v1/shops",
                 """
                 {"businessId":"%s","name":"  Ruiru Branch "}""".formatted(business.getId()))

@@ -1,0 +1,7 @@
+package com.dukaclose.api.platform;
+
+/** The platform's own history. Must match ck_pe_kind in V18. */
+public enum PlatformEventKind {
+    CLIENT_CREATED, CLIENT_APPROVED, PLAN_CHANGED, TRIAL_EXTENDED, PAYMENT_RECORDED, CLIENT_SUSPENDED,
+    CLIENT_REACTIVATED, CLIENT_CANCELLED, OWNER_PASSWORD_RESET, SETTING_CHANGED, PLAN_EDITED, NOTE_CHANGED
+}
