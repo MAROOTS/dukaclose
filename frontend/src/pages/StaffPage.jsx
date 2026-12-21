@@ -9,20 +9,8 @@ import Alert from '../ui/Alert'
 import Button from '../ui/Button'
 import Field, { SelectField } from '../ui/Field'
 import Notice from '../ui/Notice'
+import PasswordField from '../ui/PasswordField'
 import Spinner from '../ui/Spinner'
-
-function PasswordField({ id, label, value, onChange }) {
-    return (
-        <Field id={id} label={label} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off"
-               hint="Give this to them in person. They will choose their own at first sign-in."
-               trailing={
-                   <button type="button" onClick={() => onChange(suggestPassword())}
-                           className="h-9 rounded-lg px-3 text-sm font-semibold text-forest-700 transition-colors hover:bg-forest-50">
-                       Suggest
-                   </button>
-               } />
-    )
-}
 
 function AddCashier({ businessId, shops, onDone }) {
     const [name, setName] = useState('')

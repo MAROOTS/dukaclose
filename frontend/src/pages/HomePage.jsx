@@ -1,5 +1,5 @@
 import { ArrowUpRight, Check, Wallet } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { firstName } from '../lib/names'
 import { buttonClass } from '../ui/Button'
@@ -14,7 +14,10 @@ const dateFormat = new Intl.DateTimeFormat('en-KE', {
 })
 
 export default function HomePage() {
-    const { me, isOwner, shops, selectedShop, selectShop } = useAuth()
+    const { me, isOwner, isPlatformAdmin, shops, selectedShop, selectShop } = useAuth()
+
+    // someone who only runs the platform has no shop to show here
+    if (!selectedShop && isPlatformAdmin && !isOwner) return <Navigate to="/platform" replace />
 
     if (!selectedShop) {
         return (

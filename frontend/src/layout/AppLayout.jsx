@@ -10,10 +10,11 @@ import {
     ShoppingCart,
     Store, UserCog,
     Users,
-    Wallet, KeyRound
+    Wallet, KeyRound, ShieldCheck
 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { errorMessage } from '../api/client'
+import SubscriptionBanner from '../features/subscription/SubscriptionBanner'
 import { initials } from '../lib/names'
 import Alert from '../ui/Alert'
 import { SelectField } from '../ui/Field'
@@ -31,6 +32,7 @@ const NAV = [
     { to: '/shops', label: 'Shops', icon: Building2, ownerOnly: true, sidebarOnly: true },
     { to: '/close', label: 'Close day', icon: Moon, sidebarOnly: true },
     { to: '/closes', label: 'Past days', icon: CalendarCheck, sidebarOnly: true },
+    { to: '/platform', label: 'Platform', icon: ShieldCheck, adminOnly: true, sidebarOnly: true },
 ]
 
 function ShopSwitcher() {
@@ -65,10 +67,15 @@ function ShopSwitcher() {
 }
 
 export default function AppLayout() {
-    const { me, isOwner, logout } = useAuth()
+    const { me, isOwner, isPlatformAdmin, shops, logout } = useAuth()
     const [logoutError, setLogoutError] = useState('')
 
-    const items = NAV.filter((item) => !item.ownerOnly || isOwner)
+    // Someone who only runs the platform, with no business or shop of their own, gets the console and nothing else
+    const consoleOnly = isPlatformAdmin && !isOwner && shops.length === 0
+    const items = consoleOnly
+        ? NAV.filter((item) => item.adminOnly)
+        : NAV.filter((item) => (!item.ownerOnly || isOwner) && (!item.adminOnly || isPlatformAdmin))
+    const role = consoleOnly ? 'Platform admin' : isOwner ? 'Owner' : 'Cashier'
     const tabs = items.filter((item) => !item.sidebarOnly && !(isOwner && item.to === '/money'))
     const showBottomNav = tabs.length > 1
 
@@ -96,7 +103,7 @@ export default function AppLayout() {
                         <span className="font-display text-xl font-medium">Duka Close</span>
                     </div>
                     <div className="mt-6">
-                        <ShopSwitcher />
+                        {!consoleOnly && <ShopSwitcher />}
                     </div>
                 </div>
 
@@ -116,7 +123,7 @@ export default function AppLayout() {
                         </div>
                         <div className="min-w-0 leading-tight">
                             <div className="truncate text-sm font-medium">{me.user.displayName}</div>
-                            <div className="text-sm text-ink-soft">{isOwner ? 'Owner' : 'Cashier'}</div>
+                            <div className="text-sm text-ink-soft">{role}</div>
                         </div>
                     </div>
                     <NavLink to="/account/password" className={sideLink}>
@@ -138,8 +145,14 @@ export default function AppLayout() {
                 <header className="no-print sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-surface/90 px-4 backdrop-blur lg:hidden">
                     <Link to="/" aria-label="Home" className="shrink-0"><Logo size={32} /></Link>
                     <div className="min-w-0 flex-1">
-                        <ShopSwitcher />
+                        {!consoleOnly && <ShopSwitcher />}
                     </div>
+                    {isPlatformAdmin && (
+                        <Link to="/platform" aria-label="Platform console"
+                              className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft hover:bg-ink/5">
+                            <ShieldCheck className="h-5 w-5" />
+                        </Link>
+                    )}
                     <Link to="/account/password" aria-label="Change password"
                           className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft hover:bg-ink/5">
                         <KeyRound className="h-5 w-5" />
@@ -163,6 +176,7 @@ export default function AppLayout() {
                             <Alert>{logoutError}</Alert>
                         </div>
                     )}
+                    <SubscriptionBanner />
                     <Outlet />
                 </main>
 

@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { RequireAuth, RequireOwner } from './auth/Guards'
+import { RequireAuth, RequireOwner, RequirePlatformAdmin } from './auth/Guards'
 import AppLayout from './layout/AppLayout'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
@@ -26,6 +26,13 @@ import OverviewPage from './pages/OverviewPage'
 import RecordsPage from './pages/RecordsPage'
 import ChangePasswordPage from "./pages/ChangePasswordPage";
 import StaffPage from "./pages/StaffPage";
+import PlatformLayout from './layout/PlatformLayout'
+import PlatformClientsPage from './pages/platform/ClientsPage'
+import PlatformClientPage from './pages/platform/ClientPage'
+import PlatformNewClientPage from './pages/platform/NewClientPage'
+import PlatformPlansPage from './pages/platform/PlansPage'
+import PlatformSettingsPage from './pages/platform/SettingsPage'
+import PlatformHistoryPage from './pages/platform/HistoryPage'
 
 export default function App() {
     return (
@@ -61,6 +68,16 @@ export default function App() {
                     <Route path="closes" element={<ClosesPage />} />
                     <Route path="closes/:date" element={<ClosedDayPage />} />
                     <Route path="account/password" element={<ChangePasswordPage />} />
+                    <Route element={<RequirePlatformAdmin />}>
+                        <Route element={<PlatformLayout />}>
+                            <Route path="platform" element={<PlatformClientsPage />} />
+                            <Route path="platform/clients/new" element={<PlatformNewClientPage />} />
+                            <Route path="platform/clients/:businessId" element={<PlatformClientPage />} />
+                            <Route path="platform/plans" element={<PlatformPlansPage />} />
+                            <Route path="platform/settings" element={<PlatformSettingsPage />} />
+                            <Route path="platform/history" element={<PlatformHistoryPage />} />
+                        </Route>
+                    </Route>
                 </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

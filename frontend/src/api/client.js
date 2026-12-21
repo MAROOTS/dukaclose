@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { SUBSCRIPTION_EVENT } from '../lib/subscription'
 
 const api = axios.create({
     baseURL: '/api/v1',
@@ -20,6 +21,11 @@ api.interceptors.response.use(
         const isAuthProbe = url.includes('/auth/login') || url.endsWith('/me')
         if (error.response?.status === 401 && !isAuthProbe) {
             unauthorizedHandler?.() // session expired: back to the login screen
+        }
+        // the client's subscription changed under us (it ran out, or was switched off): let the banner catch up
+        const code = error.response?.data?.code
+        if (code === 'SUBSCRIPTION_READ_ONLY' || code === 'SUBSCRIPTION_INACTIVE' || code === 'PLAN_LIMIT') {
+            window.dispatchEvent(new Event(SUBSCRIPTION_EVENT))
         }
         return Promise.reject(error)
     },

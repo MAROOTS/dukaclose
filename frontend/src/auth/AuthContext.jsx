@@ -67,6 +67,8 @@ export function AuthProvider({ children }) {
             refresh,
             shops,
             isOwner: (me?.businesses?.length ?? 0) > 0,
+            // Display only: the server checks every platform request itself
+            isPlatformAdmin: Boolean(me?.user?.platformAdmin),
             // fall back to the first shop if the saved one is gone or no longer allowed
             selectedShop: shops.find((s) => s.id === savedShopId) ?? shops[0] ?? null,
             selectShop,

@@ -26,3 +26,9 @@ export function RequireOwner() {
     const { isOwner } = useAuth()
     return isOwner ? <Outlet /> : <Navigate to="/" replace />
 }
+
+// Convenience only: every platform endpoint checks the caller is a platform admin.
+export function RequirePlatformAdmin() {
+    const { isPlatformAdmin } = useAuth()
+    return isPlatformAdmin ? <Outlet /> : <Navigate to="/" replace />
+}
