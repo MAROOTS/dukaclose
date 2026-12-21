@@ -1,0 +1,24 @@
+{
+  "_readme": "Everything on the website that is a fact about DigiDuka lives here, once. Values in [SQUARE BRACKETS] are not filled in yet: the site builds with them highlighted, and 'npm run check' refuses until they are replaced.",
+
+  "brand": "DigiDuka",
+  "product": "Duka Close",
+  "siteUrl": "https://digiduka.co.ke",
+  "appUrl": "https://close.digiduka.co.ke",
+
+  "legalName": "LeadDevs",
+  "email": "kademieugine@gmail.com",
+  "town": "Nairobi",
+  "country": "Kenya",
+
+  "phone": "+254790940818",
+  "phoneDisplay": "+254 790 940 818",
+  "whatsapp": "254790940818",
+
+  "trialDays": 14,
+  "graceDays": 7,
+  "accessLogDays": 30,
+  "deleteAfterCancelDays": 90,
+
+  "legalUpdated": "2026-12-21"
+}

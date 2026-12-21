@@ -55,6 +55,53 @@ jobs:
       - run: npm run build
         working-directory: frontend
 
+  website:
+    # A Swahili page that is missing something the English one has fails here. Unfilled [PLACEHOLDERS] only warn.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node build.mjs
+        working-directory: website
+
+  site-image:
+    # Kept apart from `images`, so nothing on the website can ever hold up a deploy of the app.
+    needs: website
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Ready to publish? (no [PLACEHOLDER] left in site.json)
+        id: ready
+        continue-on-error: true
+        run: node build.mjs --check
+        working-directory: website
+      - if: steps.ready.outcome == 'success'
+        id: names
+        run: echo "owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+      - if: steps.ready.outcome == 'success'
+        uses: docker/setup-buildx-action@v3
+      - if: steps.ready.outcome == 'success'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: steps.ready.outcome == 'success'
+        uses: docker/build-push-action@v6
+        with:
+          context: ./website
+          push: true
+          tags: ghcr.io/${{ steps.names.outputs.owner }}/duka-site:${{ github.sha }}
+
   images:
     needs: [backend, frontend]
     if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
@@ -88,9 +135,11 @@ jobs:
           cache-to: type=gha,mode=max,scope=web
 
   deploy:
-    needs: images
+    # Waits for the website image too, so the server can pull it, but deploys the app even when
+    # the website job failed or was skipped: deploy.sh then keeps the website that is running.
+    needs: [images, site-image]
     # Only when you press "Run workflow". A normal push never touches the server.
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && !cancelled() && needs.images.result == 'success'
     runs-on: ubuntu-latest
     environment: production
     steps:

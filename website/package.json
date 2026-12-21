@@ -1,0 +1,11 @@
+{
+  "name": "digiduka-website",
+  "private": true,
+  "type": "module",
+  "description": "The DigiDuka website (digiduka.co.ke): static pages built from content/en.js and content/sw.js.",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check"
+  },
+  "engines": { "node": ">=20" }
+}
