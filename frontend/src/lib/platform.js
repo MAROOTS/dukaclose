@@ -1,5 +1,6 @@
 import { addDays, formatShortDate } from './dates'
 import { formatKsh } from './money'
+import { formatPhone } from './phone'
 import { daysLeftText } from './subscription'
 
 /** Today's date in Nairobi, "2026-12-21": the same calendar the server uses. */
@@ -98,7 +99,7 @@ export const SETTINGS = [
             { value: 'true', label: 'Wait for my approval' },
             { value: 'false', label: 'Start the trial at once' },
         ],
-        hint: 'Used once self-signup is switched on. Until then you create every client yourself.',
+        hint: 'What happens when a shop signs up at close.digiduka.co.ke/signup. Waiting lets you call them first and turn down made-up signups.',
     },
 ]
 
@@ -130,6 +131,12 @@ export function describeEvent(event) {
     switch (event.kind) {
         case 'CLIENT_CREATED':
             return `Created on the ${titleCase(d.plan)} plan, ${d.billingExempt ? 'never billed' : `trial to ${date(d.trialEndsOn)}`}`
+        case 'CLIENT_SIGNED_UP':
+            return `Signed up on the ${titleCase(d.plan)} plan, ${d.waitsForApproval ? 'waiting for approval' : 'trial started at once'}`
+        case 'CLIENT_DECLINED': {
+            const phones = (d.phonesFreed ?? []).map(formatPhone)
+            return `Declined: ${d.reason}${phones.length ? `. ${phones.join(', ')} can sign up again` : ''}`
+        }
         case 'CLIENT_APPROVED':
             return `Approved, trial to ${date(d.trialEndsOn)}`
         case 'PLAN_CHANGED':

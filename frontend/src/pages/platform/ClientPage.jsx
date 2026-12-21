@@ -4,6 +4,7 @@ import { CalendarPlus, Layers, Power, Wallet } from 'lucide-react'
 import api, { errorMessage } from '../../api/client'
 import { PaymentForm, PlanForm, SwitchOffForm, TrialForm } from '../../features/platform/ClientActions'
 import EventList from '../../features/platform/EventList'
+import { WAITING_EVENT } from '../../layout/PlatformLayout'
 import NotesForm from '../../features/platform/NotesForm'
 import OwnerList from '../../features/platform/OwnerList'
 import StateBadge from '../../features/platform/StateBadge'
@@ -15,6 +16,7 @@ import { formatPhone } from '../../lib/phone'
 import Alert from '../../ui/Alert'
 import BackLink from '../../ui/BackLink'
 import Button from '../../ui/Button'
+import Field from '../../ui/Field'
 import Notice from '../../ui/Notice'
 import Spinner from '../../ui/Spinner'
 
@@ -49,7 +51,9 @@ export default function ClientPage() {
     const plans = useGet('/platform/plans')
     const settings = useGet('/platform/settings')
     const events = useGet('/platform/events', { businessId, limit: 50 })
-    const [panel, setPanel] = useState(null)        // payment | trial | plan | off
+    const [panel, setPanel] = useState(null)        // payment | trial | plan | off | decline
+    const [declineReason, setDeclineReason] = useState('')
+    const [declineError, setDeclineError] = useState('')
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
     const [notice, setNotice] = useState('')
@@ -122,10 +126,45 @@ export default function ClientPage() {
                         {s.ownerPhone ? ` on ${formatPhone(s.ownerPhone)}` : ''} first if you want to. Approving starts
                         their {settings.data ? `${settings.data.trial_days}-day ` : ''}free trial today.
                     </p>
-                    <Button loading={busy} onClick={() => run(() => api.post(`/platform/clients/${businessId}/approve`),
-                        (body) => `Approved. Their trial runs to ${formatBusinessDate(body.summary.trialEndsOn)}.`)}>
-                        Approve
-                    </Button>
+                    <div className="flex flex-wrap gap-3">
+                        <Button loading={busy && panel !== 'decline'} disabled={busy}
+                                onClick={() => run(() => api.post(`/platform/clients/${businessId}/approve`),
+                                    (body) => {
+                                        window.dispatchEvent(new Event(WAITING_EVENT))
+                                        return `Approved. Their trial runs to ${formatBusinessDate(body.summary.trialEndsOn)}.`
+                                    })}>
+                            Approve
+                        </Button>
+                        <button type="button" disabled={busy} onClick={() => toggle('decline')}
+                                className={`${actionButton} ${panel === 'decline' ? 'border-ledger bg-ledger-50 text-ledger-700' : 'border-line-strong text-ledger hover:bg-ledger-50'}`}>
+                            Decline
+                        </button>
+                    </div>
+                    {panel === 'decline' && (
+                        <form className="space-y-4 border-t border-brass-500/30 pt-4" onSubmit={(event) => {
+                            event.preventDefault()
+                            setDeclineError('')
+                            if (!declineReason.trim()) return setDeclineError('Write why, for the history.')
+                            run(() => api.post(`/platform/clients/${businessId}/decline`, { reason: declineReason.trim() }),
+                                () => {
+                                    window.dispatchEvent(new Event(WAITING_EVENT))
+                                    return `Declined.${s.ownerPhone ? ` ${formatPhone(s.ownerPhone)} is free to sign up again.` : ''}`
+                                })
+                        }}>
+                            <p className="text-sm text-ink-soft">
+                                For a made-up shop, or someone else's phone number. {s.name} is closed and{' '}
+                                {s.ownerName ?? 'the owner'} cannot sign in. Their phone number is set free, so the real
+                                person with that number can still sign up. This cannot be undone.
+                            </p>
+                            <Field id="decline-reason" label="Why" maxLength={200} value={declineReason}
+                                   onChange={(e) => { setDeclineReason(e.target.value); setDeclineError('') }} />
+                            {declineError && <Alert>{declineError}</Alert>}
+                            <div className="flex flex-wrap gap-3">
+                                <Button type="submit" variant="danger" loading={busy}>Yes, decline</Button>
+                                <Button type="button" variant="quiet" disabled={busy} onClick={() => setPanel(null)}>Keep waiting</Button>
+                            </div>
+                        </form>
+                    )}
                 </div>
             )}
 
@@ -151,7 +190,7 @@ export default function ClientPage() {
                         className={`${actionButton} ${panel === 'plan' ? 'border-forest-600 bg-forest-50 text-forest-800' : 'border-line-strong text-ink hover:bg-ink/5'}`}>
                     <Layers className="h-4 w-4" aria-hidden="true" /> Change plan
                 </button>
-                {switchedOff ? (
+                {switchedOff && client.owners.length === 0 ? null : switchedOff ? (
                     <button type="button" disabled={busy}
                             onClick={() => run(() => api.post(`/platform/clients/${businessId}/reactivate`),
                                 (body) => `Switched back on. They are now: ${(standing(body.summary) || 'never billed').toLowerCase()}.`)}

@@ -94,7 +94,8 @@ export default {
         ],
         includes: ['All features', 'Unlimited cashiers', 'Unlimited items and sales'],
         price: 'Call for the price',
-        cta: 'Ask on WhatsApp',
+        cta: 'Ask the price on WhatsApp',
+        start: 'Start free',
         trial: '{trialDays} days free',
     },
 

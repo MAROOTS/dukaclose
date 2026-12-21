@@ -1,8 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { RequireAuth, RequireOwner, RequirePlatformAdmin } from './auth/Guards'
+import { RequireApproved, RequireAuth, RequireOwner, RequirePlatformAdmin } from './auth/Guards'
 import AppLayout from './layout/AppLayout'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
+import SignupPage from './pages/SignupPage'
 import ShopsPage from './pages/ShopsPage'
 import InventoryPage from './pages/InventoryPage'
 import ItemPage from './pages/ItemPage'
@@ -38,44 +39,47 @@ export default function App() {
     return (
         <Routes>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
             <Route element={<RequireAuth />}>
                 <Route path="account/password-required" element={<ChangePasswordPage standalone />} />
-                <Route element={<AppLayout />}>
-                    <Route index element={<HomePage />} />
-                    <Route path="stock" element={<InventoryPage />} />
-                    <Route path="stock/:itemId" element={<ItemPage />} />
-                    <Route element={<RequireOwner />}>
-                        <Route path="stock/new" element={<NewItemPage />} />
-                        <Route path="stock/import" element={<ImportPage />} />
-                        <Route path="shops" element={<ShopsPage />} />
-                            <Route element={<OwnerLayout />}>
-                            <Route path="owner" element={<OverviewPage />} />
-                            <Route path="owner/closes" element={<CloseBoardPage />} />
-                            <Route path="owner/deni" element={<DeniAgeingPage />} />
-                            <Route path="owner/stock" element={<LowStockPage />} />
-                            <Route path="owner/records/:kind" element={<RecordsPage />} />
-                            <Route path="owner/audit" element={<AuditPage />} />
+                <Route element={<RequireApproved />}>
+                    <Route element={<AppLayout />}>
+                        <Route index element={<HomePage />} />
+                        <Route path="stock" element={<InventoryPage />} />
+                        <Route path="stock/:itemId" element={<ItemPage />} />
+                        <Route element={<RequireOwner />}>
+                            <Route path="stock/new" element={<NewItemPage />} />
+                            <Route path="stock/import" element={<ImportPage />} />
+                            <Route path="shops" element={<ShopsPage />} />
+                                <Route element={<OwnerLayout />}>
+                                <Route path="owner" element={<OverviewPage />} />
+                                <Route path="owner/closes" element={<CloseBoardPage />} />
+                                <Route path="owner/deni" element={<DeniAgeingPage />} />
+                                <Route path="owner/stock" element={<LowStockPage />} />
+                                <Route path="owner/records/:kind" element={<RecordsPage />} />
+                                <Route path="owner/audit" element={<AuditPage />} />
+                            </Route>
+                            <Route path="staff" element={<StaffPage />} />
                         </Route>
-                        <Route path="staff" element={<StaffPage />} />
-                    </Route>
-                    <Route path="sell" element={<SellPage />} />
-                    <Route path="sales" element={<SalesPage />} />
-                    <Route path="sales/:saleId" element={<SalePage />} />
-                    <Route path="deni" element={<DeniPage />} />
-                    <Route path="deni/:customerId" element={<CustomerPage />} />
-                    <Route path="money" element={<MoneyPage />} />
-                    <Route path="close" element={<CloseDayPage />} />
-                    <Route path="closes" element={<ClosesPage />} />
-                    <Route path="closes/:date" element={<ClosedDayPage />} />
-                    <Route path="account/password" element={<ChangePasswordPage />} />
-                    <Route element={<RequirePlatformAdmin />}>
-                        <Route element={<PlatformLayout />}>
-                            <Route path="platform" element={<PlatformClientsPage />} />
-                            <Route path="platform/clients/new" element={<PlatformNewClientPage />} />
-                            <Route path="platform/clients/:businessId" element={<PlatformClientPage />} />
-                            <Route path="platform/plans" element={<PlatformPlansPage />} />
-                            <Route path="platform/settings" element={<PlatformSettingsPage />} />
-                            <Route path="platform/history" element={<PlatformHistoryPage />} />
+                        <Route path="sell" element={<SellPage />} />
+                        <Route path="sales" element={<SalesPage />} />
+                        <Route path="sales/:saleId" element={<SalePage />} />
+                        <Route path="deni" element={<DeniPage />} />
+                        <Route path="deni/:customerId" element={<CustomerPage />} />
+                        <Route path="money" element={<MoneyPage />} />
+                        <Route path="close" element={<CloseDayPage />} />
+                        <Route path="closes" element={<ClosesPage />} />
+                        <Route path="closes/:date" element={<ClosedDayPage />} />
+                        <Route path="account/password" element={<ChangePasswordPage />} />
+                        <Route element={<RequirePlatformAdmin />}>
+                            <Route element={<PlatformLayout />}>
+                                <Route path="platform" element={<PlatformClientsPage />} />
+                                <Route path="platform/clients/new" element={<PlatformNewClientPage />} />
+                                <Route path="platform/clients/:businessId" element={<PlatformClientPage />} />
+                                <Route path="platform/plans" element={<PlatformPlansPage />} />
+                                <Route path="platform/settings" element={<PlatformSettingsPage />} />
+                                <Route path="platform/history" element={<PlatformHistoryPage />} />
+                            </Route>
                         </Route>
                     </Route>
                 </Route>

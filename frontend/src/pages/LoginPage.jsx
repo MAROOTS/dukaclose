@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Eye, EyeOff, Lock, Phone } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { errorMessage } from '../api/client'
@@ -98,6 +98,11 @@ export default function LoginPage() {
                             {submitting ? 'Signing in…' : 'Sign in'}
                         </Button>
                     </form>
+
+                    <p className="mt-8 text-sm text-ink-soft">
+                        New to Duka Close?{' '}
+                        <Link to="/signup" className="font-medium text-forest-700 hover:underline">Create an account</Link>
+                    </p>
                 </div>
             </main>
         </div>

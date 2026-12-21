@@ -1,5 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from './AuthContext'
+import WaitingScreen from '../features/subscription/WaitingScreen'
+import { useSubscription } from '../hooks/useSubscription'
 import Spinner from '../ui/Spinner'
 
 const FORCED_PATH = '/account/password-required'
@@ -19,7 +21,21 @@ export function RequireAuth() {
     return <Outlet />
 }
 
+/**
+ * A new signup that is still waiting for approval sees only the waiting screen, not an app full of pages that
+ * would all refuse them. Only an owner of one business with no shop can be in that spot, so nobody else pays for
+ * the extra request. Convenience only: the server refuses a waiting client's requests regardless.
+ */
+export function RequireApproved() {
+    const { me, isPlatformAdmin, shops } = useAuth()
+    const business = !isPlatformAdmin && shops.length === 0 && me.businesses.length === 1 ? me.businesses[0] : null
+    const { data, loading, reload } = useSubscription(business?.id)
 
+    if (!business) return <Outlet />
+    if (!data && loading) return <Spinner className="min-h-dvh items-center" size="lg" />
+    if (data?.state === 'PENDING') return <WaitingScreen business={business} checking={loading} onCheck={reload} />
+    return <Outlet />
+}
 
 // Convenience only: the server enforces owner-only endpoints regardless of what the UI shows.
 export function RequireOwner() {

@@ -47,6 +47,13 @@ export function AuthProvider({ children }) {
         setMe(data)
     }, [])
 
+    /** Opens a new account and signs its owner in (the server starts the session). */
+    const signup = useCallback(async (form) => {
+        await api.get('/ping') // a fresh CSRF cookie, as for login
+        const { data } = await api.post('/signup', form)
+        setMe(data)
+    }, [])
+
     const logout = useCallback(async () => {
         await api.post('/auth/logout') // if this fails, we do NOT pretend the user is logged out
         setMe(null)
@@ -63,6 +70,7 @@ export function AuthProvider({ children }) {
             me,
             loading,
             login,
+            signup,
             logout,
             refresh,
             shops,
@@ -73,7 +81,7 @@ export function AuthProvider({ children }) {
             selectedShop: shops.find((s) => s.id === savedShopId) ?? shops[0] ?? null,
             selectShop,
         }
-    }, [me, loading, login, logout, refresh, savedShopId, selectShop])
+    }, [me, loading, login, signup, logout, refresh, savedShopId, selectShop])
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

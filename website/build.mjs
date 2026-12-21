@@ -75,6 +75,10 @@ const plain = (text) => text.replace(/\{(\w+)\}/g, (_, key) => site[key]).replac
 
 const whatsapp = (text) => `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(text)}`
 const tel = `tel:${site.phone}`
+/** The signup page in the app; a plan code there picks that plan for them. */
+const signup = (plan) => `${site.appUrl}/signup${plan ? `?plan=${plan}` : ''}`
+/** The app's plan codes, in the order of pricing.plans in the content files. */
+const PLAN_CODES = ['STARTER', 'GROWTH', 'BUSINESS']
 
 const MONTHS = {
     en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
@@ -240,7 +244,7 @@ function home(t) {
       <h1>${escape(t.hero.title)}</h1>
       <p class="lead">${escape(t.hero.lead)}</p>
       <div class="ctas">
-        <a class="btn btn-brass" href="${whatsapp(t.contact.whatsappText)}">${icon('chat')}${fill(t.hero.primary)}</a>
+        <a class="btn btn-brass" href="${signup()}">${fill(t.hero.primary)}${icon('arrow')}</a>
         <a class="btn btn-outline-light" href="${tel}">${icon('phone')}${fill(t.hero.secondary)}</a>
       </div>
       <p class="hero-note">${escape(t.hero.note)}</p>
@@ -332,7 +336,8 @@ function home(t) {
         <p class="plan-shops">${escape(shops)}</p>
         <ul>${t.pricing.includes.map((x) => `<li>${icon('check', 'icon icon-sm')}${escape(x)}</li>`).join('')}</ul>
         <p class="plan-price">${escape(t.pricing.price)}</p>
-        <a class="btn ${i === 1 ? 'btn-brass' : 'btn-primary'}" href="${whatsapp(t.contact.priceText)}">${icon('chat')}${escape(t.pricing.cta)}</a>
+        <a class="btn ${i === 1 ? 'btn-brass' : 'btn-primary'}" href="${signup(PLAN_CODES[i])}">${escape(t.pricing.start)}${icon('arrow')}</a>
+        <a class="plan-ask" href="${whatsapp(t.contact.priceText)}">${icon('chat', 'icon icon-sm')}${escape(t.pricing.cta)}</a>
       </div>`).join('\n      ')}
     </div>
   </div>

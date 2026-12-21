@@ -47,6 +47,20 @@
 		}
 	}
 
+	# Signup is open to anyone: a few tries an hour per address is plenty for a person and stops a script.
+	# The app also counts real signups per address per day.
+	@signup {
+		method POST
+		path /api/v1/signup
+	}
+	rate_limit @signup {
+		zone signup {
+			key {http.vars.client_ip}
+			events 10
+			window 1h
+		}
+	}
+
 	@api path /api/*
 	rate_limit @api {
 		zone api {

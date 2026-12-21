@@ -94,7 +94,8 @@ export default {
         ],
         includes: ['Huduma zote', 'Makeshia bila kikomo', 'Bidhaa na mauzo bila kikomo'],
         price: 'Piga simu kujua bei',
-        cta: 'Uliza kwa WhatsApp',
+        cta: 'Uliza bei kwa WhatsApp',
+        start: 'Anza bure',
         trial: 'Siku {trialDays} bure',
     },
 

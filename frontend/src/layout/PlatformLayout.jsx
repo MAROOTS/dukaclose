@@ -1,5 +1,10 @@
+import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
+import { useGet } from '../hooks/useGet'
+
+/** Fired by the client page after approving or declining, so the count on the Clients tab catches up at once. */
+export const WAITING_EVENT = 'duka:waiting'
 
 const TABS = [
     { to: '/platform', label: 'Clients', match: (path) => path === '/platform' || path.startsWith('/platform/clients') },
@@ -11,6 +16,17 @@ const TABS = [
 /** The platform console: running Duka Close for other shops. Never shows any client's shop records. */
 export default function PlatformLayout() {
     const { pathname } = useLocation()
+    // how many signups wait for you, checked again on every page of the console
+    const waiting = useGet('/platform/clients/waiting')
+    const { reload } = waiting
+    useEffect(() => {
+        reload()
+    }, [pathname, reload])
+    useEffect(() => {
+        window.addEventListener(WAITING_EVENT, reload)
+        return () => window.removeEventListener(WAITING_EVENT, reload)
+    }, [reload])
+    const waitingCount = waiting.data?.count ?? 0
 
     return (
         <div>
@@ -29,6 +45,11 @@ export default function PlatformLayout() {
                                                  : 'border-transparent text-ink-soft hover:text-ink'
                                          }`}>
                                 {tab.label}
+                                {tab.to === '/platform' && waitingCount > 0 && (
+                                    <span className="ml-2 inline-flex min-w-5 items-center justify-center rounded-full bg-brass-500 px-1.5 text-xs font-semibold text-ink">
+                                        {waitingCount}<span className="sr-only"> waiting</span>
+                                    </span>
+                                )}
                             </NavLink>
                         </li>
                     ))}
