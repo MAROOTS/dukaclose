@@ -4,7 +4,7 @@ import { formatShortDate } from './dates'
  * How a client reaches you to pay or ask. Put your phone number here (for example '0712 345 678') and every
  * banner says "contact Duka Close on 0712 345 678". Left empty, it says "contact Duka Close".
  */
-export const SUPPORT_PHONE = ''
+export const SUPPORT_PHONE = '+254790940818'
 
 const contact = () => (SUPPORT_PHONE ? `Duka Close on ${SUPPORT_PHONE}` : 'Duka Close')
 
