@@ -53,10 +53,11 @@ if [ -x ./backup.sh ]; then ./backup.sh pre-deploy; fi
 compose "$target" pull api web
 
 previous_site="$site_tag"
-if DUKA_SITE_TAG="$target" docker compose -f docker-compose.prod.yml --env-file .env pull -q site 2>/dev/null; then
+if pull_out="$(DUKA_TAG="$target" DUKA_SITE_TAG="$target" docker compose -f docker-compose.prod.yml --env-file .env pull -q site 2>&1)"; then
   site_tag="$target"
 else
   echo "warning: no website image for $target; the website stays on ${previous_site:-nothing}." >&2
+  tail -n 3 <<<"$pull_out" >&2
 fi
 services=(db api web)
 [ -n "$site_tag" ] && services+=(site)
