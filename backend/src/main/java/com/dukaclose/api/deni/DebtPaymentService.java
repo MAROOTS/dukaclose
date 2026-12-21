@@ -141,7 +141,7 @@ public class DebtPaymentService {
             throw ApiException.conflict("ALREADY_REVERSED", "This repayment was already reversed.");
         }
 
-        reversalRepo.saveAndFlush(new DebtPaymentReversal(paymentId, shopId, openDay.getId(), reason, userId));
+        reversalRepo.saveAndFlush(new DebtPaymentReversal(paymentId, openDay.getId(), shopId, reason, userId));
         return one(payment);
     }
 
