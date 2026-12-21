@@ -13,10 +13,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.context.SecurityContextHolderStrategy;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -25,11 +21,10 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthenticationManager authenticationManager;
-    private final SecurityContextRepository securityContextRepository;
+    private final Sessions sessions;
     private final MeService meService;
     private final LoginThrottle throttle;
     private final AccountService accounts;
-    private final SecurityContextHolderStrategy holderStrategy = SecurityContextHolder.getContextHolderStrategy();
 
     @PostMapping("/auth/login")
     public MeResponse login(@Valid @RequestBody LoginRequest body,
@@ -49,7 +44,7 @@ public class AuthController {
         }
         throttle.clear(identifier);
 
-        establish(authentication, request, response);
+        sessions.start(authentication, request, response);
         return meService.me((AppUserDetails) authentication.getPrincipal());
     }
 
@@ -61,24 +56,13 @@ public class AuthController {
         AppUserDetails fresh = accounts.changePassword(me.userId(), request.getRemoteAddr(),
                 body.currentPassword(), body.newPassword());
         Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(fresh, null, fresh.getAuthorities());
-        establish(authentication, request, response);
+        sessions.start(authentication, request, response);
         return meService.me(fresh);
     }
 
     @GetMapping("/me")
     public MeResponse me(@AuthenticationPrincipal AppUserDetails principal) {
         return meService.me(principal);
-    }
-
-    /** A new session id on every sign-in or password change (session fixation), saved into the session. */
-    private void establish(Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
-        if (request.getSession(false) != null) {
-            request.changeSessionId();
-        }
-        SecurityContext context = holderStrategy.createEmptyContext();
-        context.setAuthentication(authentication);
-        holderStrategy.setContext(context);
-        securityContextRepository.saveContext(context, request, response);
     }
 
     // One generic message for wrong password, unknown phone and inactive account

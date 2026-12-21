@@ -20,6 +20,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -168,6 +169,56 @@ public class PlatformService {
         return client(actorId, businessId);
     }
 
+    /**
+     * A signup you turn down: a made-up shop, or someone else's phone number. The client is cancelled and its owner
+     * switched off, and the owner's phone number is set free (login names must be unique), so the real person
+     * behind that number can still sign up. The number stays in the history. An owner who belongs anywhere else is
+     * never touched.
+     */
+    @Transactional
+    public ClientDetail decline(UUID actorId, UUID businessId, String reason) {
+        admins.requireAdmin(actorId);
+        Sub sub = lock(businessId);
+        if (!"PENDING".equals(sub.facts().stateOverride())) {
+            throw ApiException.conflict("NOT_PENDING", "This client is not waiting for approval.");
+        }
+        List<Map<String, Object>> owners = jdbc.queryForList("""
+                select u.id, u.display_name, u.login_identifier from business_memberships m join users u on u.id = m.user_id
+                 where m.business_id = ? and m.role = 'OWNER' and m.status = 'ACTIVE' order by m.created_at""", businessId);
+        List<String> freed = new ArrayList<>();
+        for (Map<String, Object> row : owners) {
+            UUID ownerId = (UUID) row.get("id");
+            boolean elsewhere = admins.isAdmin(ownerId) || Boolean.TRUE.equals(jdbc.queryForObject("""
+                    select exists (select 1 from business_memberships where user_id = ? and business_id <> ?)
+                        or exists (select 1 from shop_memberships where user_id = ?)""",
+                    Boolean.class, ownerId, businessId, ownerId));
+            if (elsewhere) {
+                continue;
+            }
+            // "declined-" and part of the user's own id: unique, never a phone number, and nobody can sign in as it
+            jdbc.update("""
+                    update users set login_identifier = ?, status = 'INACTIVE', session_version = session_version + 1
+                     where id = ?""", "declined-" + ownerId.toString().replace("-", "").substring(0, 24), ownerId);
+            jdbc.update("update business_memberships set status = 'INACTIVE' where business_id = ? and user_id = ?",
+                    businessId, ownerId);
+            freed.add((String) row.get("login_identifier"));
+        }
+        jdbc.update("update business_subscriptions set state_override = 'CANCELLED', updated_at = now() where business_id = ?",
+                businessId);
+        event(actorId, businessId, PlatformEventKind.CLIENT_DECLINED, details("reason", reason.trim(),
+                "owners", owners.stream().map(r -> r.get("display_name")).toList(), "phonesFreed", freed));
+        return client(actorId, businessId);
+    }
+
+    /** How many signups are waiting for you, for the console's tab. */
+    @Transactional(readOnly = true)
+    public int waitingCount(UUID actorId) {
+        admins.requireAdmin(actorId);
+        Integer count = jdbc.queryForObject(
+                "select count(*) from business_subscriptions where state_override = 'PENDING'", Integer.class);
+        return count == null ? 0 : count;
+    }
+
     /** Refused when the client already has more shops than the new plan allows. */
     @Transactional
     public ClientDetail changePlan(UUID actorId, UUID businessId, String planCode) {
@@ -257,6 +308,14 @@ public class PlatformService {
         String override = sub.facts().stateOverride();
         if (!"SUSPENDED".equals(override) && !"CANCELLED".equals(override)) {
             throw ApiException.conflict("NOT_SWITCHED_OFF", "This client is not suspended or cancelled.");
+        }
+        // a declined signup has no owner left who can sign in
+        Boolean hasOwner = jdbc.queryForObject("select exists (select 1 from business_memberships m join users u "
+                + "on u.id = m.user_id where m.business_id = ? and m.role = 'OWNER' and m.status = 'ACTIVE' "
+                + "and u.status = 'ACTIVE')", Boolean.class, businessId);
+        if (!Boolean.TRUE.equals(hasOwner)) {
+            throw ApiException.conflict("NO_OWNER", "Nobody can sign in to this client, so there is nothing to switch on. "
+                    + "A declined signup can sign up again.");
         }
         jdbc.update("update business_subscriptions set state_override = null, updated_at = now() where business_id = ?",
                 businessId);

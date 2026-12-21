@@ -44,6 +44,13 @@ public class SubscriptionService {
         return setting("grace_days", DEFAULT_GRACE_DAYS);
     }
 
+    /** Must a self-signup wait for the platform owner? Anything but a clear "false" means yes. */
+    public boolean approvalRequired() {
+        List<String> values = jdbc.queryForList("select value from platform_settings where key = 'require_approval'",
+                String.class);
+        return values.isEmpty() || !"false".equals(values.get(0).trim());
+    }
+
     /** The state of the business this shop belongs to, or null when there is no such shop. */
     public SubscriptionState stateForShop(UUID shopId) {
         return state(jdbc.query("select " + FACTS + " from business_subscriptions s join shops sh "

@@ -27,6 +27,11 @@ public class PlatformController {
         return platform.clients(me.userId());
     }
 
+    @GetMapping("/clients/waiting")
+    public Map<String, Integer> waiting(@AuthenticationPrincipal AppUserDetails me) {
+        return Map.of("count", platform.waitingCount(me.userId()));
+    }
+
     @GetMapping("/clients/{businessId}")
     public ClientDetail client(@AuthenticationPrincipal AppUserDetails me, @PathVariable UUID businessId) {
         return platform.client(me.userId(), businessId);
@@ -42,6 +47,12 @@ public class PlatformController {
     @PostMapping("/clients/{businessId}/approve")
     public ClientDetail approve(@AuthenticationPrincipal AppUserDetails me, @PathVariable UUID businessId) {
         return platform.approve(me.userId(), businessId);
+    }
+
+    @PostMapping("/clients/{businessId}/decline")
+    public ClientDetail decline(@AuthenticationPrincipal AppUserDetails me, @PathVariable UUID businessId,
+                                @Valid @RequestBody ReasonRequest body) {
+        return platform.decline(me.userId(), businessId, body.reason());
     }
 
     @PutMapping("/clients/{businessId}/plan")
