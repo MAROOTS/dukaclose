@@ -112,7 +112,11 @@ public class StockService {
         }
         delta = delta.setScale(3, RoundingMode.UNNECESSARY);
 
+        // An adjustment changes the day's profit (shrinkage), so like a sale it belongs to an open day's close.
         UUID dayId = openDayId(shopId);                         // the day first, then the stock row
+        if (dayId == null) {
+            throw ApiException.conflict("NO_OPEN_DAY", "Open today’s book before adjusting stock.");
+        }
         ShopInventory row = delta.signum() > 0
                 ? lockOrCreate(shop, itemId)
                 : inventory.findForUpdate(shopId, itemId).orElseThrow(() -> insufficient(BigDecimal.ZERO));

@@ -31,6 +31,7 @@ class StockApiTest extends AbstractApiTest {
     @Autowired StockService stock;
     @Autowired StockMovementRepository movements;
     @Autowired JdbcTemplate jdbc;
+    @Autowired com.dukaclose.api.day.ShopDayService days;
     @PersistenceContext EntityManager em;
 
     Business bizA, bizB;
@@ -54,6 +55,9 @@ class StockApiTest extends AbstractApiTest {
         sugar = items.save(new Item(bizA.getId(), "Sugar", Unit.KG, "Sack", new BigDecimal("50")));
         soda = items.save(new Item(bizA.getId(), "Soda", Unit.PIECE, "Carton", new BigDecimal("24")));
         rice = items.save(new Item(bizA.getId(), "Rice", Unit.KG, null, null));
+
+        // Alpha One is trading today, so adjustments can be recorded there. Alpha Two has not opened.
+        days.open(ownerA.getId(), a1.getId(), new com.dukaclose.api.day.OpenDayRequest(0L));
     }
 
     // ---------- helpers ----------
@@ -199,6 +203,33 @@ class StockApiTest extends AbstractApiTest {
 
         assertThat(number(owner, a1, "Rice", "onHand")).isEqualByComparingTo("9");
         assertThat(number(owner, a1, "Rice", "averageCostMinor")).isEqualByComparingTo("10000");
+    }
+
+    @Test
+    void adjustmentsWaitForTheDayToOpenButDeliveriesDoNot() throws Exception {
+        MockHttpSession owner = loginAs(OWNER_A, PW);
+        doPost(owner, url(a2, rice, "opening"), stockIn("10", null, 100000L)).andExpect(status().isCreated());
+        doPost(owner, url(a2, rice, "receipts"), stockIn("5", null, 50000L)).andExpect(status().isCreated());
+
+        // a loss changes the day's profit, so it must land in a day's close
+        doPost(owner, url(a2, rice, "adjustments"), adjust("-3", "DAMAGED"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NO_OPEN_DAY"))
+                .andExpect(jsonPath("$.message").value("Open today’s book before adjusting stock."));
+        doPost(owner, url(a2, rice, "adjustments"), adjust("1", "FOUND"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NO_OPEN_DAY"));
+
+        assertThat(number(owner, a2, "Rice", "onHand")).isEqualByComparingTo("15");
+        em.flush();
+        assertThat(jdbc.queryForObject("select count(*) from stock_movements where shop_id = ? and movement_type = 'ADJUSTMENT'",
+                Long.class, a2.getId())).isZero();
+
+        // in the shop that is open, every adjustment is tied to today's day
+        doPost(owner, url(a1, rice, "opening"), stockIn("10", null, 100000L)).andExpect(status().isCreated());
+        doPost(owner, url(a1, rice, "adjustments"), adjust("-3", "DAMAGED")).andExpect(status().isCreated());
+        em.flush();
+        assertThat(jdbc.queryForObject("select count(*) from stock_movements where shop_id = ? and movement_type = 'ADJUSTMENT'"
+                + " and shop_day_id is null", Long.class, a1.getId())).isZero();
     }
 
     @Test
