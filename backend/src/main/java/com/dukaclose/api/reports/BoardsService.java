@@ -79,8 +79,9 @@ public class BoardsService {
                   FROM shop_days d JOIN users u ON u.id = d.opened_by
                  WHERE d.business_id = ? AND d.status = 'OPEN'""", rs -> {
             long carried = rs.getLong(4);
+            Long carriedOver = rs.wasNull() ? null : carried;     // ask straight away, before reading another column
             open.put(rs.getObject(1, UUID.class), new OpenDay(rs.getObject(2, LocalDate.class), rs.getLong(3),
-                    rs.wasNull() ? null : carried, rs.getString(5)));
+                    carriedOver, rs.getString(5)));
         }, businessId);
 
         Set<UUID> closedToday = new HashSet<>(jdbc.query(
