@@ -21,6 +21,7 @@ keep_days=14
 fail() { echo "BACKUP FAILED: $*" >&2; exit 1; }
 
 [ -d "$dir" ] && [ -w "$dir" ] || fail "$dir is missing or this user cannot write to it."
+cd "$dir"   # find needs a folder this user may enter; sudo from /root would leave us in one it may not
 exec 8>"$dir/.lock"
 flock -w 120 8 || fail "another backup is still running."
 
