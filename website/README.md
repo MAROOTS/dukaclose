@@ -11,6 +11,7 @@ The app itself lives at https://close.digiduka.co.ke and is not part of this fol
 | `site.json` | Facts used on every page: name, phone, email, town, trial length, the numbers in the legal text |
 | `content/en.js` | Every English word on the site |
 | `content/sw.js` | The same in Swahili, in the same shape |
+| `content/guides.en.js`, `content/guides.sw.js` | The guide pages: POS, deni, stock, balancing cash. Written for what shop owners search for |
 | `style.css` | The look, using the app's colours and fonts |
 | `build.mjs` | Turns the above into `dist/` (Node 20 or newer, nothing to install) |
 | `static/` | Fonts (with their licences), icons and pictures (`static/img/`), copied as they are |
@@ -35,6 +36,16 @@ Text can hold simple HTML (`<strong>`, `<a>`) and `{names}` from `site.json`, fo
 The terms and privacy policy are drafts. A promise written there (how long logs are kept, when data is deleted,
 notice before a price change) is a promise to customers. Change the number in `site.json` only once the business
 really works that way, and change `legalUpdated` to the date of the change.
+
+## Being found on Google
+
+- Every page has its own title and description (`meta` in the content files, `metaTitle` and `description` in the guides),
+  a link to the same page in the other language, and facts for search engines (JSON-LD, written by `build.mjs`).
+  Those facts must be true: there is no price or rating in them because none is published.
+- To add a guide: an entry in `guides.items` and in `paths`, in both languages, then its key in `GUIDES` and
+  `GUIDE_ICONS`, and its picture in `guide()`, all in `build.mjs`. The sitemap and the links follow by themselves.
+- Do not change the address of a page that is already live: Google and other sites point to it.
+- Change `contentUpdated` in `site.json` when the words really change. It is the date the sitemap gives.
 
 ## Pictures
 

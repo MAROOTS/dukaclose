@@ -268,13 +268,21 @@ class StockApiTest extends AbstractApiTest {
         MockHttpSession owner = loginAs(OWNER_A, PW);
         doPut(owner, "/api/v1/shops/" + a1.getId() + "/inventory/" + rice.getId(),
                 "{\"priceMinor\":18000,\"reorderLevel\":5}").andExpect(status().isOk());
-        assertThat(cell(owner, a1, "Rice", "lowStock")).isEqualTo(true);       // 0 on hand
+        assertThat(cell(owner, a1, "Rice", "lowStock")).isEqualTo(false);      // never stocked: nothing is running out
 
         doPost(owner, url(a1, rice, "receipts"), stockIn("10", null, 100000L)).andExpect(status().isCreated());
         assertThat(cell(owner, a1, "Rice", "lowStock")).isEqualTo(false);
 
         doPost(owner, url(a1, rice, "adjustments"), adjust("-6", "DAMAGED")).andExpect(status().isCreated());
         assertThat(cell(owner, a1, "Rice", "lowStock")).isEqualTo(true);       // 4 <= 5
+
+        doPost(owner, url(a1, rice, "adjustments"), adjust("-4", "DAMAGED")).andExpect(status().isCreated());
+        assertThat(cell(owner, a1, "Rice", "lowStock")).isEqualTo(true);       // sold out is low, unlike never stocked
+        // stock in one shop says nothing about another
+        doPut(owner, "/api/v1/shops/" + a2.getId() + "/inventory/" + rice.getId(),
+                "{\"priceMinor\":18000,\"reorderLevel\":5}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.lowStock").value(false));
+        assertThat(cell(owner, a2, "Rice", "lowStock")).isEqualTo(false);
         // the price set earlier survived the stock changes
         assertThat(number(owner, a1, "Rice", "priceMinor")).isEqualByComparingTo("18000");
     }

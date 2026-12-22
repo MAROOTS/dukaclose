@@ -192,7 +192,7 @@ public class BoardsService {
 
     // ---------------------------------------------------------------------- low stock
 
-    /** Same rule as the shop's stock list: active items at or below the shop's reorder level. */
+    /** Same rule as the shop's stock list: active items at or below the shop's reorder level, once stocked there. */
     @Transactional(readOnly = true)
     public LowStockPage lowStock(UUID userId, UUID businessId, UUID shopId, int page, int size) {
         access.requireBusinessOwner(userId, businessId);
@@ -204,7 +204,8 @@ public class BoardsService {
         String where = """
                   FROM shop_inventory si JOIN items i ON i.id = si.item_id JOIN shops sh ON sh.id = si.shop_id
                  WHERE si.business_id = ? AND sh.status = 'ACTIVE' AND i.status = 'ACTIVE'
-                   AND si.on_hand <= si.reorder_level""" + (shopId == null ? "" : " AND si.shop_id = ?");
+                   AND si.on_hand <= si.reorder_level
+                   AND EXISTS (SELECT 1 FROM stock_movements m WHERE m.shop_id = si.shop_id AND m.item_id = si.item_id)""" + (shopId == null ? "" : " AND si.shop_id = ?");
         List<Object> args = new ArrayList<>(List.of(businessId));
         if (shopId != null) args.add(shopId);
 

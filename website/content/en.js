@@ -1,14 +1,18 @@
 // English. Every claim here must be true of the app as it is today: check before adding one.
 // Strings may hold simple HTML (<strong>, <em>, <a>). {placeholders} are filled from site.json.
 
+import guides from './guides.en.js'
+
 export default {
     lang: 'en',
     name: 'English',
-    paths: { home: '/', terms: '/terms/', privacy: '/privacy/' },
+    paths: { home: '/', terms: '/terms/', privacy: '/privacy/',
+        pos: '/pos-for-small-shops-kenya/', deni: '/deni-book/', stock: '/stock-management/', cash: '/balance-cash-and-mpesa/' },
+    guides,
 
     meta: {
-        title: 'DigiDuka · Duka Close: the evening book for your shop',
-        description: 'Record sales, M-Pesa, deni and expenses through the day, count the drawer at night, and know at once whether the cash is right. Free for {trialDays} days.',
+        title: 'Duka app for sales, stock and deni in Kenya | DigiDuka',
+        description: 'Duka Close by DigiDuka: record sales, M-Pesa, deni, stock and expenses on your phone, and know every night if the cash is right. Free for {trialDays} days.',
     },
 
     nav: { features: 'What it does', how: 'How it works', pricing: 'Pricing', contact: 'Contact', login: 'Log in', skip: 'Skip to content', menu: 'Menu' },
@@ -16,7 +20,7 @@ export default {
     hero: {
         eyebrow: 'Duka Close, by DigiDuka',
         title: 'Know exactly what your shop made today.',
-        lead: 'Duka Close is the evening book for Kenyan shops. Record sales, M-Pesa, deni and expenses as they happen, count the drawer at night, and see at once whether the cash is right.',
+        lead: 'Duka Close is the evening book for Kenyan shops: a simple POS and stock app on your phone. Record sales, M-Pesa, deni and expenses as they happen, count the drawer at night, and see at once whether the cash is right.',
         primary: 'Start a free {trialDays}-day trial',
         secondary: 'Call {phoneDisplay}',
         note: 'We set it up with you. No card, no payment details.',

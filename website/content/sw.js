@@ -1,14 +1,18 @@
 // Kiswahili. Must hold exactly the same keys as en.js: 'npm run check' compares them.
 // A fluent speaker should read this before the site goes live.
 
+import guides from './guides.sw.js'
+
 export default {
     lang: 'sw',
     name: 'Kiswahili',
-    paths: { home: '/sw/', terms: '/sw/masharti/', privacy: '/sw/faragha/' },
+    paths: { home: '/sw/', terms: '/sw/masharti/', privacy: '/sw/faragha/',
+        pos: '/sw/pos-kwa-maduka-madogo/', deni: '/sw/daftari-la-madeni/', stock: '/sw/usimamizi-wa-stoki/', cash: '/sw/kulinganisha-pesa-na-mpesa/' },
+    guides,
 
     meta: {
-        title: 'DigiDuka · Duka Close: daftari la jioni la duka lako',
-        description: 'Rekodi mauzo, M-Pesa, madeni na matumizi mchana kutwa, hesabu pesa za droo jioni, na ujue papo hapo kama pesa ziko sawa. Bure kwa siku {trialDays}.',
+        title: 'Programu ya duka: mauzo, stoki na madeni | DigiDuka',
+        description: 'Duka Close kutoka DigiDuka: rekodi mauzo, M-Pesa, madeni, stoki na matumizi kwenye simu, na ujue kila jioni kama pesa ziko sawa. Bure kwa siku {trialDays}.',
     },
 
     nav: { features: 'Inachofanya', how: 'Inavyofanya kazi', pricing: 'Bei', contact: 'Wasiliana nasi', login: 'Ingia', skip: 'Ruka hadi maudhui', menu: 'Menyu' },
@@ -16,7 +20,7 @@ export default {
     hero: {
         eyebrow: 'Duka Close, kutoka DigiDuka',
         title: 'Jua hasa duka lako limepata nini leo.',
-        lead: 'Duka Close ni daftari la jioni kwa maduka ya Kenya. Rekodi mauzo, M-Pesa, madeni na matumizi yanapotokea, hesabu pesa za droo jioni, na uone papo hapo kama pesa ziko sawa.',
+        lead: 'Duka Close ni daftari la jioni kwa maduka ya Kenya: POS rahisi na programu ya stoki kwenye simu yako. Rekodi mauzo, M-Pesa, madeni na matumizi yanapotokea, hesabu pesa za droo jioni, na uone papo hapo kama pesa ziko sawa.',
         primary: 'Anza majaribio ya bure ya siku {trialDays}',
         secondary: 'Piga {phoneDisplay}',
         note: 'Tunakuwekea pamoja nawe. Hakuna kadi wala malipo.',

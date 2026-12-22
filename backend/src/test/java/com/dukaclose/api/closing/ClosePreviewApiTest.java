@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.dukaclose.api.inventory.Item;
+import com.dukaclose.api.inventory.Unit;
 import com.dukaclose.api.support.AbstractDayApiTest;
 import com.jayway.jsonpath.JsonPath;
 import java.math.BigDecimal;
@@ -135,6 +137,8 @@ class ClosePreviewApiTest extends AbstractDayApiTest {
     @Test
     void itemsAtOrBelowTheirReorderLevelAreFlagged() throws Exception {
         price(soda, 5000, new BigDecimal("45"));
+        Item salt = items.saveAndFlush(new Item(business.getId(), "Salt", Unit.PIECE, null, null));
+        price(salt, 3000, new BigDecimal("5"));                                  // priced but never stocked: not low
         openDay(cashierSession, 0).andExpect(status().isCreated());
         preview(ownerSession).andExpect(jsonPath("$.stock.lowStock.length()").value(0));
 

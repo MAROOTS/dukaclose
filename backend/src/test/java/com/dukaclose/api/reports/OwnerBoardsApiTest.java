@@ -211,6 +211,9 @@ class OwnerBoardsApiTest extends AbstractReportsApiTest {
         doPut(ownerSession, businessUrl() + "/items/" + tea.getId(), "{\"name\":\"Tea\",\"active\":false}")
                 .andExpect(status().isOk());
 
+        Item salt = items.saveAndFlush(new Item(business.getId(), "Salt", Unit.PIECE, null, null));
+        price(salt, 3000, new BigDecimal("5"));                                          // priced but never stocked: not low
+
         // the neighbour's shelf is empty too, but it is not ours
         Item unga = items.saveAndFlush(new Item(outsiderBusiness.getId(), "Unga", Unit.PIECE, null, null));
         stockService.receive(outsider.getId(), outsiderShop.getId(), unga.getId(),

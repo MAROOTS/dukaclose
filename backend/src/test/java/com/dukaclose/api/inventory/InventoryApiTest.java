@@ -162,7 +162,7 @@ class InventoryApiTest extends AbstractApiTest {
     // ---------- shop prices and reorder levels ----------
 
     @Test
-    void settingAPriceCreatesTheShopRowAndLowStockFollowsTheReorderLevel() throws Exception {
+    void settingAPriceCreatesTheShopRowAndDoesNotMakeANeverStockedItemLow() throws Exception {
         MockHttpSession owner = loginAs(OWNER_A, PW);
         UUID itemId = createItem(owner, bizA, itemJson("Rice", "KG", null, null, null));
 
@@ -174,7 +174,8 @@ class InventoryApiTest extends AbstractApiTest {
         doPut(owner, inventoryUrl(a1) + "/" + itemId, "{\"priceMinor\":18000,\"reorderLevel\":5}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.priceMinor").value(18000))
-                .andExpect(jsonPath("$.lowStock").value(true));     // on hand 0 <= reorder level 5
+                .andExpect(jsonPath("$.lowStock").value(false));    // on hand 0 <= 5, but it was never stocked here
+        doGet(owner, inventoryUrl(a1)).andExpect(jsonPath("$[0].lowStock").value(false));
 
         // another shop's price is independent
         doGet(owner, inventoryUrl(a2)).andExpect(jsonPath("$[0].priceMinor").isEmpty());

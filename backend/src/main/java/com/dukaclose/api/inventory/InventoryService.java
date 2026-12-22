@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -27,6 +28,7 @@ public class InventoryService {
     private final AccessService access;
     private final ItemRepository items;
     private final ShopInventoryRepository inventory;
+    private final StockMovementRepository movements;
     private final ChangeLogService changeLog;
 
     /** Owners and assigned cashiers may read. Only owners see cost. */
@@ -38,9 +40,11 @@ public class InventoryService {
         Map<UUID, ShopInventory> rows = inventory.findByShopId(shopId).stream()
                 .collect(Collectors.toMap(ShopInventory::getItemId, Function.identity()));
 
+        Set<UUID> stocked = inventory.findStockedItemIds(shopId);
+
         return items.findByBusinessIdAndStatusOrderByNameAsc(ctx.shop().getBusinessId(), RecordStatus.ACTIVE)
                 .stream()
-                .map(item -> InventoryRow.of(item, rows.get(item.getId()), owner))
+                .map(item -> InventoryRow.of(item, rows.get(item.getId()), stocked.contains(item.getId()), owner))
                 .toList();
     }
 
@@ -74,7 +78,7 @@ public class InventoryService {
                     ChangeLogService.map("item", item.getName(), "reorderLevel", oldReorder),
                     ChangeLogService.map("item", item.getName(), "reorderLevel", request.reorderLevel()));
         }
-        return InventoryRow.of(item, row, true);
+        return InventoryRow.of(item, row, movements.existsByShopIdAndItemId(shopId, itemId), true);
     }
 
 }

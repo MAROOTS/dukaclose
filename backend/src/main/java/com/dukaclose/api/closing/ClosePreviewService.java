@@ -114,6 +114,7 @@ public class ClosePreviewService {
                 SELECT i.name, i.unit, si.on_hand, si.reorder_level
                   FROM shop_inventory si JOIN items i ON i.id = si.item_id
                  WHERE si.shop_id = ? AND i.status = 'ACTIVE' AND si.on_hand <= si.reorder_level
+                   AND EXISTS (SELECT 1 FROM stock_movements m WHERE m.shop_id = si.shop_id AND m.item_id = si.item_id)
                  ORDER BY i.name""",
                 (rs, i) -> new ClosePreview.LowStock(rs.getString("name"), Unit.valueOf(rs.getString("unit")),
                         rs.getBigDecimal("on_hand"), rs.getBigDecimal("reorder_level")), shop.getId());

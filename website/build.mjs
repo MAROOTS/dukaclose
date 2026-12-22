@@ -77,6 +77,8 @@ const whatsapp = (text) => `https://wa.me/${site.whatsapp}?text=${encodeURICompo
 const tel = `tel:${site.phone}`
 /** The signup page in the app; a plan code there picks that plan for them. */
 const signup = (plan) => `${site.appUrl}/signup${plan ? `?plan=${plan}` : ''}`
+/** The guide pages, in the order they are listed. Each needs an entry in guides.items and in paths, in both languages. */
+const GUIDES = ['pos', 'deni', 'stock', 'cash']
 /** The app's plan codes, in the order of pricing.plans in the content files. */
 const PLAN_CODES = ['STARTER', 'GROWTH', 'BUSINESS']
 
@@ -118,6 +120,10 @@ function picture(name, { alt, width, height, widths, sizes = '100vw', cls = '', 
     const loading = eager ? ' fetchpriority="high"' : ' loading="lazy"'
     return `<img${cls ? ` class="${cls}"` : ''} src="${src}"${srcset} width="${width}" height="${height}" alt="${escape(alt)}"${loading} decoding="async">`
 }
+/** Facts for search engines. A data block, not a script: the browser never runs it, so the no-script rule still holds. */
+const jsonLd = (graph) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`
+const ORG_ID = `${site.siteUrl}/#organization`
+
 const phone = (name, alt, extra = '', eager = false) =>
     `<div class="phone ${extra}">${picture(name, { alt, width: 780, height: 1688, eager })}</div>`
 const browser = (name, alt) => `<div class="browser"><div class="browser-bar" aria-hidden="true"><span></span><span></span><span></span><em>${escape(site.appUrl.replace('https://', ''))}</em></div>${picture(name, { alt, width: 1400, height: 891 })}</div>`
@@ -134,7 +140,7 @@ writeFileSync(join(OUT, cssName), css)
 
 const LOGO = `<svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#0f5a47"/><path d="M11 9.5v17" stroke="#c9972f" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M16 13.5h10M16 18h10M16 22.5h6.5" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`
 
-function page({ t, key, title, description, body, home = false }) {
+function page({ t, key, title, description, body, home = false, type = 'website', facts = null, noindex = false }) {
     const other = t === en ? sw : en
     const url = site.siteUrl + t.paths[key]
     const sectionLink = (id, label) => `<a href="${home ? '' : t.paths.home}#${id}">${escape(label)}</a>`
@@ -146,10 +152,12 @@ function page({ t, key, title, description, body, home = false }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title>
 <meta name="description" content="${escape(description)}">
-<link rel="canonical" href="${url}">
+${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">
 ${LANGS.map((l) => `<link rel="alternate" hreflang="${l.lang}" href="${site.siteUrl + l.paths[key]}">`).join('\n')}
-<link rel="alternate" hreflang="x-default" href="${site.siteUrl + en.paths[key]}">
-<meta property="og:type" content="website">
+<link rel="alternate" hreflang="x-default" href="${site.siteUrl + en.paths[key]}">`}
+<meta property="og:type" content="${type}">
+<meta property="og:locale" content="${t.lang}_KE">
+<meta property="og:locale:alternate" content="${other.lang}_KE">
 <meta property="og:site_name" content="${escape(site.brand)}">
 <meta property="og:title" content="${escape(title)}">
 <meta property="og:description" content="${escape(description)}">
@@ -157,13 +165,16 @@ ${LANGS.map((l) => `<link rel="alternate" hreflang="${l.lang}" href="${site.site
 <meta property="og:image" content="${site.siteUrl}/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${escape(t.hero.eyebrow)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a3b2f">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="preload" href="/fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/newsreader-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/${cssName}">
+${facts ? jsonLd(facts) : ''}
 </head>
 <body class="${home ? 'is-home' : 'is-page'}">
 <a class="skip" href="#main">${escape(t.nav.skip)}</a>
@@ -191,13 +202,14 @@ ${body}
       <div class="foot-brand">
         <a class="brand brand-foot" href="${t.paths.home}">${LOGO}<span>${escape(site.brand)}</span></a>
         <p>${escape(site.product)}: ${escape(t.footer.tagline)}</p>
-        <a class="btn btn-light" href="${whatsapp(t.contact.whatsappText)}">${icon('chat')}${fill(t.hero.primary)}</a>
+        <a class="btn btn-light" href="${signup()}">${fill(t.hero.primary)}${icon('arrow')}</a>
       </div>
       <nav class="foot-links" aria-label="${escape(t.footer.terms)}">
         ${sectionLink('features', t.nav.features)}
         ${sectionLink('how', t.nav.how)}
         ${sectionLink('pricing', t.nav.pricing)}
         ${sectionLink('contact', t.nav.contact)}
+        ${GUIDES.map((g) => `<a href="${t.paths[g]}">${escape(t.guides.items[g].nav)}</a>`).join('\n        ')}
         <a href="${t.paths.terms}">${escape(t.footer.terms)}</a>
         <a href="${t.paths.privacy}">${escape(t.footer.privacy)}</a>
         <a href="${site.appUrl}">${escape(t.footer.login)}</a>
@@ -351,8 +363,15 @@ function home(t) {
       <a class="btn btn-primary" href="${whatsapp(t.contact.whatsappText)}">${icon('chat')}${escape(t.contact.whatsapp)}</a>
     </div>
     <div class="faqs">
-      ${t.faq.items.map(([q, a]) => `<details class="faq"><summary>${escape(q)}</summary><p>${fill(a)}</p></details>`).join('\n      ')}
+      ${t.faq.items.map(([q, a]) => `<details class="faq"><summary><span>${escape(q)}</span></summary><p>${fill(a)}</p></details>`).join('\n      ')}
     </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    ${head(t.guides.eyebrow, t.guides.title, t.guides.lead)}
+    ${guideCards(t, GUIDES)}
   </div>
 </section>
 
@@ -372,7 +391,81 @@ function home(t) {
     </div>
   </div>
 </section>`
-    return page({ t, key: 'home', title: t.meta.title, description: plain(t.meta.description), body, home: true })
+    return page({ t, key: 'home', title: t.meta.title, description: plain(t.meta.description), body, home: true, facts: [
+        {
+            '@type': 'Organization', '@id': ORG_ID, name: site.brand, url: `${site.siteUrl}/`,
+            logo: `${site.siteUrl}/icons/icon-512.png`, email: site.email, telephone: site.phone,
+            address: { '@type': 'PostalAddress', addressLocality: site.town, addressCountry: 'KE' },
+            areaServed: { '@type': 'Country', name: site.country },
+        },
+        { '@type': 'WebSite', '@id': `${site.siteUrl}/#website`, name: site.brand, alternateName: site.product, url: `${site.siteUrl}/`, inLanguage: LANGS.map((l) => l.lang), publisher: { '@id': ORG_ID } },
+        // No price and no rating: neither is published yet, and inventing one would be a lie to searchers
+        {
+            '@type': 'SoftwareApplication', name: site.product, url: `${site.siteUrl}${t.paths.home}`, description: plain(t.meta.description),
+            applicationCategory: 'BusinessApplication', operatingSystem: 'Any device with a web browser',
+            image: `${site.siteUrl}/img/og.jpg`, publisher: { '@id': ORG_ID },
+        },
+    ] })
+}
+
+// ------------------------------------------------------------------ the guides
+
+const GUIDE_ICONS = { pos: 'mobile', deni: 'users', stock: 'box', cash: 'coins' }
+function guideCards(t, keys) {
+    return `<div class="cards cards-guides">
+      ${keys.map((k) => `<a class="card card-link" href="${t.paths[k]}"><span class="badge-icon">${icon(GUIDE_ICONS[k])}</span><h3>${escape(t.guides.items[k].nav)}</h3><p>${escape(t.guides.items[k].card)}</p><span class="card-more">${escape(t.guides.read)}${icon('arrow', 'icon icon-sm')}</span></a>`).join('\n      ')}
+    </div>`
+}
+
+function guide(t, key) {
+    const g = t.guides.items[key]
+    const url = site.siteUrl + t.paths[key]
+    const block = (p) => typeof p === 'string' ? `<p>${fill(p)}</p>`
+        : p.ol ? `<ol>${p.ol.map((li) => `<li>${fill(li)}</li>`).join('')}</ol>` : `<ul>${p.ul.map((li) => `<li>${fill(li)}</li>`).join('')}</ul>`
+    const shot = { pos: () => phone('app-sell', g.shotAlt), deni: () => phone('app-deni', g.shotAlt), stock: () => browser('app-overview', g.shotAlt), cash: () => phone('app-close', g.shotAlt) }[key]()
+    const body = `
+<header class="page-head">
+  <div class="wrap narrow">
+    <nav class="crumbs" aria-label="${escape(t.guides.eyebrow)}"><a href="${t.paths.home}">${escape(t.guides.home)}</a> <span aria-hidden="true">/</span> <span>${escape(g.nav)}</span></nav>
+    <h1>${escape(g.title)}</h1>
+    <p class="lead">${escape(g.lead)}</p>
+  </div>
+</header>
+<article class="section legal-body">
+  <div class="wrap narrow legal guide">
+    ${g.sections.map(([h, ps], i) => `<section><h2>${escape(h)}</h2>${ps.map(block).join('')}</section>${i === 0 ? `
+    <figure class="guide-shot${key === 'stock' ? ' guide-shot-wide' : ''}">${shot}<figcaption>${escape(t.visual.appNote)}</figcaption></figure>` : ''}`).join('\n    ')}
+    <aside class="setup">
+      <div>
+        <h2>${escape(t.guides.ctaTitle)}</h2>
+        <p>${fill(t.guides.ctaText)}</p>
+      </div>
+      <a class="btn btn-brass" href="${signup()}">${fill(t.hero.primary)}${icon('arrow')}</a>
+    </aside>
+    <h2>${escape(t.guides.questions)}</h2>
+    ${g.faq.map(([q, a]) => `<details class="faq"><summary><span>${escape(q)}</span></summary><p>${fill(a)}</p></details>`).join('\n    ')}
+  </div>
+</article>
+<section class="section section-tint">
+  <div class="wrap">
+    <div class="section-head"><h2>${escape(t.guides.more)}</h2></div>
+    ${guideCards(t, GUIDES.filter((k) => k !== key))}
+  </div>
+</section>`
+    return page({ t, key, title: g.metaTitle, description: plain(g.description), body, type: 'article', facts: [
+        {
+            '@type': 'Article', headline: g.title, description: plain(g.description), inLanguage: t.lang, mainEntityOfPage: url,
+            image: `${site.siteUrl}/img/og.jpg`, datePublished: '2026-12-22', dateModified: site.contentUpdated,
+            author: { '@type': 'Organization', name: site.brand, url: `${site.siteUrl}/` },
+            publisher: { '@type': 'Organization', '@id': ORG_ID, name: site.brand, logo: `${site.siteUrl}/icons/icon-512.png` },
+        },
+        {
+            '@type': 'BreadcrumbList', itemListElement: [
+                { '@type': 'ListItem', position: 1, name: t.guides.home, item: site.siteUrl + t.paths.home },
+                { '@type': 'ListItem', position: 2, name: g.nav, item: url },
+            ],
+        },
+    ] })
 }
 
 // ------------------------------------------------------------------ terms and privacy
@@ -407,14 +500,14 @@ function legal(t, key) {
 
 /**
  * In the visible text (not in attributes): names a browser's translator must leave alone, so "Duka Close" never
- * becomes "Shop Close", and M-Pesa, which must also never break at its hyphen.
+ * becomes "Shop Close", and M-Pesa, which must also never break at its hyphen. Amounts stay on one line too.
  */
 const NAMES = /M-Pesa|Duka Close|DigiDuka|Pochi la Biashara/g
 function keepWhole(html) {
     const at = html.indexOf('<body')
     if (at < 0) return html
     const body = html.slice(at).replace(/>([^<]*)</g, (_, text) => `>${text.replace(NAMES,
-        (name) => `<span${name === 'M-Pesa' ? ' class="nw"' : ''} translate="no">${name}</span>`)}<`)
+        (name) => `<span${name === 'M-Pesa' ? ' class="nw"' : ''} translate="no">${name}</span>`).replace(/(?:([+−]) )?KSh (?=\d)/g, (_, sign) => `${sign ? `${sign}&nbsp;` : ''}KSh&nbsp;`)}<`)
     return html.slice(0, at) + body
 }
 
@@ -429,10 +522,11 @@ for (const t of LANGS) {
     write(t.paths.home, home(t))
     write(t.paths.terms, legal(t, 'terms'))
     write(t.paths.privacy, legal(t, 'privacy'))
+    for (const g of GUIDES) write(t.paths[g], guide(t, g))
 }
 
 write('/404.html', page({
-    t: en, key: 'home', title: `${en.notFound.title} · ${site.brand}`, description: en.notFound.lead,
+    t: en, key: 'home', title: `${en.notFound.title} · ${site.brand}`, description: en.notFound.lead, noindex: true,
     body: `<header class="page-head"><div class="wrap narrow"><p class="eyebrow">404</p><h1>${escape(en.notFound.title)}</h1>
 <p>${escape(en.notFound.lead)} <span lang="sw">${escape(sw.notFound.lead)}</span></p></div></header>
 <section class="section"><div class="wrap narrow"><p class="ctas"><a class="btn btn-primary" href="/">${escape(en.notFound.back)}</a> <a class="btn btn-ghost" href="/sw/" lang="sw">${escape(sw.notFound.back)}</a></p></div></section>`,
@@ -440,9 +534,10 @@ write('/404.html', page({
 
 write('/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site.siteUrl}/sitemap.xml\n`)
 write('/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${LANGS.flatMap((t) => Object.values(t.paths)).map((p) => `  <url><loc>${site.siteUrl}${p}</loc></url>`).join('\n')}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${LANGS.flatMap((t) => Object.keys(t.paths).map((key) => `  <url><loc>${site.siteUrl}${t.paths[key]}</loc><lastmod>${key === 'terms' || key === 'privacy' ? site.legalUpdated : site.contentUpdated}</lastmod>${
+    LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l.lang}" href="${site.siteUrl}${l.paths[key]}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${site.siteUrl}${en.paths[key]}"/></url>`)).join('\n')}
 </urlset>
 `)
 
-console.log(`Built ${LANGS.length * 3 + 1} pages into ${OUT}${unfilled.length ? ` (placeholders highlighted: ${unfilled.join(', ')})` : ''}`)
+console.log(`Built ${LANGS.reduce((n, t) => n + Object.keys(t.paths).length, 1)} pages into ${OUT}${unfilled.length ? ` (placeholders highlighted: ${unfilled.join(', ')})` : ''}`)

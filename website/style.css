@@ -433,6 +433,27 @@ a.contact:hover { background: rgb(255 255 255 / .16); color: #fff; transform: tr
 .toc li { margin: 0 0 .45rem; break-inside: avoid; }
 .note { background: var(--forest-50); border-left: 3px solid var(--forest-600); padding: .8rem 1rem; border-radius: 0 10px 10px 0; }
 
+/* ------------------------------------------------------------------ guides */
+
+.card-link { display: flex; flex-direction: column; color: inherit; text-decoration: none; }
+.card-link:hover { color: inherit; }
+.card-link .card-more { margin-top: auto; padding-top: 1.1rem; display: inline-flex; align-items: center; gap: .4rem; font-weight: 650; font-size: .95rem; color: var(--forest-600); }
+@media (min-width: 1080px) { .cards-guides:has(> :last-child:nth-child(3)) { grid-template-columns: repeat(3, 1fr); } }
+.crumbs { font-size: .92rem; margin-bottom: 1.25rem; }
+.crumbs a { color: var(--on-dark); }
+.crumbs a:hover { color: #fff; }
+.page-head .lead { color: #bcd3ca; margin-top: 1rem; }
+.guide { font-size: 1.07rem; }
+.guide h2 { font-size: clamp(1.55rem, 3vw, 1.9rem); }
+.guide > section:first-child h2 { margin-top: 0; }
+.guide ol { padding-left: 1.4rem; }
+.guide li strong { color: var(--ink); }
+.guide-shot { margin: 2.5rem auto; text-align: center; }
+.guide-shot .phone { max-width: 17rem; margin-inline: auto; }
+.guide-shot figcaption { margin-top: 1rem; font-size: .88rem; color: var(--ink-faint); }
+.guide .setup { margin: 3rem 0; }
+.guide .setup h2 { color: #fff; font-size: 1.6rem; margin: 0 0 .35em; }
+
 /* ------------------------------------------------------------------ footer */
 
 .foot { background: var(--forest-900); color: var(--on-dark-soft); padding: clamp(3.5rem, 7vw, 5rem) 0 2rem; }
