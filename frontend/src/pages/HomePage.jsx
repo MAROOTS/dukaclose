@@ -3,7 +3,9 @@ import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { firstName } from '../lib/names'
 import { buttonClass } from '../ui/Button'
-import DayPanel from "../features/day/DayPanel";
+import DayPanel from '../features/day/DayPanel'
+import SetupChecklist, { FirstShopChecklist } from '../features/setup/SetupChecklist'
+import { useShopDay } from '../hooks/useShopDay'
 
 // Display only. The server decides which business day a transaction belongs to.
 const dateFormat = new Intl.DateTimeFormat('en-KE', {
@@ -14,29 +16,35 @@ const dateFormat = new Intl.DateTimeFormat('en-KE', {
 })
 
 export default function HomePage() {
-    const { me, isOwner, isPlatformAdmin, shops, selectedShop, selectShop } = useAuth()
+    const { me, isOwner, isPlatformAdmin, selectedShop } = useAuth()
 
     // someone who only runs the platform has no shop to show here
     if (!selectedShop && isPlatformAdmin && !isOwner) return <Navigate to="/platform" replace />
 
-    if (!selectedShop) {
+    if (selectedShop) return <ShopHome key={selectedShop.id} />
+
+    if (isOwner) {
         return (
-            <div className="max-w-md">
-                <h1 className="font-display text-4xl font-medium tracking-tight">No shop yet</h1>
-                <p className="mt-3 text-ink-soft">
-                    {isOwner
-                        ? 'Add your first shop to start your evening book.'
-                        : 'You are not assigned to a shop yet. Ask the owner to add you.'}
-                </p>
-                {isOwner && (
-                    <Link to="/shops" className={`${buttonClass()} mt-6`}>
-                        Add a shop
-                    </Link>
-                )}
+            <div>
+                <h1 className="font-display text-4xl font-medium tracking-tight sm:text-5xl">
+                    Karibu, {firstName(me.user.displayName)}
+                </h1>
+                <FirstShopChecklist />
             </div>
         )
     }
 
+    return (
+        <div className="max-w-md">
+            <h1 className="font-display text-4xl font-medium tracking-tight">No shop yet</h1>
+            <p className="mt-3 text-ink-soft">You are not assigned to a shop yet. Ask the owner to add you.</p>
+        </div>
+    )
+}
+
+function ShopHome() {
+    const { me, isOwner, shops, selectedShop, selectShop } = useAuth()
+    const day = useShopDay(selectedShop.id)
     const businessName = (id) => me.businesses.find((b) => b.id === id)?.name
 
     return (
@@ -48,6 +56,8 @@ export default function HomePage() {
             <p className="mt-3 text-ink-soft">
                 You are working in {selectedShop.name} as {selectedShop.role === 'OWNER' ? 'the owner' : 'a cashier'}.
             </p>
+
+            {selectedShop.role === 'OWNER' && <SetupChecklist shop={selectedShop} status={day.status} />}
 
             {isOwner && (
                 <div className="mt-6 flex flex-wrap gap-3">
@@ -72,7 +82,7 @@ export default function HomePage() {
                 </Link>
             )}
 
-            <DayPanel key={selectedShop.id} shop={selectedShop} />
+            <DayPanel shop={selectedShop} day={day} />
 
             {isOwner && shops.length > 0 && (
                 <section className="mt-12">

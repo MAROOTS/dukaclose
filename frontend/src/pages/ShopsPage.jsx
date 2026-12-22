@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { useSubscription } from '../hooks/useSubscription'
@@ -11,6 +12,7 @@ import Field, { SelectField } from '../ui/Field'
 
 export default function ShopsPage() {
     const { me, shops, refresh } = useAuth()
+    const navigate = useNavigate()
     const businesses = me.businesses
     const [businessId, setBusinessId] = useState(businesses[0]?.id ?? '')
     const [name, setName] = useState('')
@@ -24,10 +26,12 @@ export default function ShopsPage() {
         if (submitting) return
         setError('')
         setSubmitting(true)
+        const first = shops.length === 0
         try {
             await api.post('/shops', { businessId, name })
             setName('')
             await Promise.all([refresh(), reloadPlan()]) // reload /me so the new shop appears everywhere
+            if (first) navigate('/') // a new owner goes back to the setup steps
         } catch (err) {
             setError(errorMessage(err, 'Could not add the shop.'))
         } finally {

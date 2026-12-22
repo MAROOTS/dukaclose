@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import api, { errorMessage } from '../../api/client'
-import { useShopDay } from '../../hooks/useShopDay'
 import { formatBusinessDate, formatDateTime, formatShortDate } from '../../lib/dates'
 import { formatKsh, minorToInput, parseKshToMinor } from '../../lib/money'
 import Alert from '../../ui/Alert'
@@ -18,8 +17,9 @@ function Page({ children }) {
     )
 }
 
-export default function DayPanel({ shop }) {
-    const { status, loading, error: loadError, reload } = useShopDay(shop.id)
+/** `day` is what useShopDay(shop.id) returned: the page shares it with the setup checklist. */
+export default function DayPanel({ shop, day: shopDay }) {
+    const { status, loading, error: loadError, reload } = shopDay
     const [float, setFloat] = useState(null) // null means untouched: show the suggestion from the last close
     const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState('')
