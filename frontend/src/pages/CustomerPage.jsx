@@ -6,6 +6,7 @@ import CollectForm from '../features/deni/CollectForm'
 import CreditLimitForm from '../features/deni/CreditLimitForm'
 import DebtList from '../features/deni/DebtList'
 import PaymentList from '../features/deni/PaymentList'
+import Reminder from '../features/deni/Reminder'
 import { formatReceiptNo } from '../lib/sales'
 import { useShopDay } from '../hooks/useShopDay'
 import { formatDateTime } from '../lib/dates'
@@ -98,6 +99,15 @@ function Account({ shop, customerId }) {
                     )}
                 </div>
             </section>
+
+            {c.outstandingMinor > 0 && (
+                <section className="mt-12">
+                    <h2 className="font-display text-2xl font-medium">Send a reminder</h2>
+                    <div className="mt-4">
+                        <Reminder shop={shop} customer={c} debts={ledger.debts} />
+                    </div>
+                </section>
+            )}
 
             <section className="mt-12">
                 <h2 className="font-display text-2xl font-medium">Deni</h2>

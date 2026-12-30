@@ -87,7 +87,7 @@ export default {
                 ]],
             ],
             faq: [
-                ['Does Duka Close send reminders to my customers?', 'Not at the moment. It shows you who is overdue, and you call or message them yourself.'],
+                ['Does Duka Close send reminders to my customers?', 'It writes them for you. Open the customer, and the reminder is ready in Swahili or English with the balance and the due date. One tap opens it in WhatsApp. You send it yourself: nothing goes out on its own.'],
                 ['Can one sale be part cash and part deni?', 'Yes. One sale can be split between cash, Pochi, Till and deni.'],
                 ['Is it all right to keep customers’ phone numbers?', 'Tell your customers that you keep them, and use them only for your shop. Kenya’s Data Protection Act applies to a shop’s records too.'],
             ],
