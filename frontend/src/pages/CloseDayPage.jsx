@@ -11,9 +11,11 @@ import { useShopDay } from '../hooks/useShopDay'
 import { differenceInfo, toneClass } from '../lib/closing'
 import { formatBusinessDate } from '../lib/dates'
 import { formatKsh } from '../lib/money'
+import { closeText } from '../lib/whatsapp'
 import Alert from '../ui/Alert'
 import Button, { buttonClass } from '../ui/Button'
 import Spinner from '../ui/Spinner'
+import WhatsAppLink from '../ui/WhatsAppLink'
 
 function CloseDay({ shop }) {
     const { status, loading: dayLoading } = useShopDay(shop.id)
@@ -45,7 +47,8 @@ function CloseDay({ shop }) {
                     {closed.note && <p className="mt-4 text-sm text-ink-soft">Note: {closed.note}</p>}
                 </div>
                 <div className="mt-8 flex flex-wrap gap-3">
-                    <Link to={`/closes/${closed.businessDate}`} className={buttonClass()}>See the close</Link>
+                    <WhatsAppLink text={closeText(closed)} variant="primary">Share on WhatsApp</WhatsAppLink>
+                    <Link to={`/closes/${closed.businessDate}`} className={`${buttonClass('quiet')} border border-line-strong`}>See the close</Link>
                     <Link to="/" className={`${buttonClass('quiet')} border border-line-strong`}>Home</Link>
                 </div>
             </div>

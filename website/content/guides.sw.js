@@ -86,7 +86,7 @@ export default {
                 ]],
             ],
             faq: [
-                ['Je, Duka Close hutuma vikumbusho kwa wateja wangu?', 'Kwa sasa hapana. Inakuonyesha nani amechelewa, nawe unampigia simu au kumwandikia mwenyewe.'],
+                ['Je, Duka Close hutuma vikumbusho kwa wateja wangu?', 'Inakuandikia. Fungua ukurasa wa mteja, na ukumbusho uko tayari kwa Kiswahili au Kiingereza, pamoja na salio na tarehe ya kulipa. Mguso mmoja unaufungua kwenye WhatsApp. Unautuma mwenyewe: hakuna kinachotumwa chenyewe.'],
                 ['Je, mauzo moja yanaweza kuwa sehemu pesa taslimu na sehemu deni?', 'Ndiyo. Mauzo moja yanaweza kugawanywa kati ya pesa taslimu, Pochi, Till na deni.'],
                 ['Je, ni sawa kuhifadhi nambari za simu za wateja?', 'Waambie wateja wako kwamba unazihifadhi, na uzitumie kwa duka lako tu. Sheria ya Ulinzi wa Data ya Kenya inahusu rekodi za duka pia.'],
             ],

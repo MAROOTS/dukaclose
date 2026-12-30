@@ -6,10 +6,12 @@ import { useAuth } from '../auth/AuthContext'
 import DayReport, { Block } from '../features/closing/DayReport'
 import DrawerBreakdown from '../features/closing/DrawerBreakdown'
 import { formatBusinessDate, formatDateTime } from '../lib/dates'
+import { closeText } from '../lib/whatsapp'
 import Alert from '../ui/Alert'
 import BackLink from '../ui/BackLink'
 import Button from '../ui/Button'
 import Spinner from '../ui/Spinner'
+import WhatsAppLink from '../ui/WhatsAppLink'
 
 function ClosedDay({ shop, date }) {
     const [view, setView] = useState(null)
@@ -69,9 +71,12 @@ function ClosedDay({ shop, date }) {
                         {view.shopName}. Closed by {view.closedByName}, {formatDateTime(view.closedAt)}.
                     </p>
                 </div>
-                <Button variant="quiet" onClick={() => window.print()} className="no-print border border-line-strong">
-                    <Printer className="h-4 w-4" aria-hidden="true" /> Print
-                </Button>
+                <div className="flex flex-wrap gap-3">
+                    <WhatsAppLink text={closeText(view)}>Share on WhatsApp</WhatsAppLink>
+                    <Button variant="quiet" onClick={() => window.print()} className="no-print border border-line-strong">
+                        <Printer className="h-4 w-4" aria-hidden="true" /> Print
+                    </Button>
+                </div>
             </div>
 
             <Block title="Cash in the drawer">
