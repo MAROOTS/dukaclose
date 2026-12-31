@@ -235,6 +235,7 @@ export default {
             ]],
             ['Who else handles it', [
                 'Our servers are rented from a hosting provider, which stores the data for us and may not use it for anything else. We may also share data where the law requires it, for example with a court or regulator.',
+                'When a new shop signs up, we send ourselves an email with the shop’s name, its plan, and the owner’s name and phone number, so that we can call them. Resend, the company that sends our emails, handles that message.',
                 'Each business’s records are kept separate. People in one business cannot see another business’s records.',
             ]],
             ['Data kept outside Kenya', [

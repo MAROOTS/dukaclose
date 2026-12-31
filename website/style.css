@@ -100,6 +100,8 @@ mark.todo { background: #ffe14d; color: #3a2a00; padding: 0 .25em; border-radius
 .btn-ghost:hover { background: var(--forest-50); color: var(--forest-800); }
 .btn-brass { background: linear-gradient(180deg, #dcae4a, #c2922f); color: #1f1604; box-shadow: 0 12px 26px -12px rgb(201 151 47 / .9), inset 0 1px 0 rgb(255 255 255 / .35); }
 .btn-brass:hover { background: linear-gradient(180deg, #e5ba57, #c99a35); color: #1f1604; }
+.btn-whatsapp { background: #25d366; color: var(--ink); }
+.btn-whatsapp:hover { background: #1fbe5b; color: var(--ink); }
 .btn-outline-light { border-color: rgb(255 255 255 / .32); color: #fff; background: rgb(255 255 255 / .04); }
 .btn-outline-light:hover { background: rgb(255 255 255 / .1); border-color: rgb(255 255 255 / .55); color: #fff; }
 .btn-light { background: #fff; color: var(--forest-800); }
@@ -409,6 +411,7 @@ a.contact:hover { background: rgb(255 255 255 / .16); color: #fff; transform: tr
 .contact > span { min-width: 0; }
 .contact small { display: block; color: var(--on-dark-soft); font-size: .8rem; }
 .contact strong { display: block; font-size: 1.02rem; overflow-wrap: anywhere; }
+.contact > .icon-whatsapp { background: rgb(37 211 102 / .16); color: #25d366; }
 .contact-wide { grid-column: 1 / -1; }
 .contact strong a { color: #fff; }
 

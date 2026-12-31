@@ -15,6 +15,18 @@ spring:
           time_zone: UTC
   flyway:
     enabled: true
+  mail:                     # only used for signup alerts, see SignupAlerts
+    host: ${DUKA_MAIL_HOST:smtp.resend.com}
+    port: ${DUKA_MAIL_PORT:587}
+    username: ${DUKA_MAIL_USERNAME:resend}      # Resend: always the word "resend"
+    password: ${DUKA_MAIL_PASSWORD:}            # Resend: the API key
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true     # never sends the password over an open connection
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   lifecycle:
     timeout-per-shutdown-phase: 30s
   web:
@@ -36,7 +48,16 @@ server:
     include-binding-errors: never
     include-exception: false
 
+duka:
+  app-url: ${DUKA_APP_URL:http://localhost:5173}
+  alerts:
+    email: ${DUKA_ALERT_EMAIL:}   # who hears about a new signup. Empty: alerts are off
+    from: ${DUKA_MAIL_FROM:alerts@digiduka.co.ke}   # must be on a domain verified in Resend
+
 management:
+  health:
+    mail:
+      enabled: false        # a mail server that is down must not make the app look down
   endpoints:
     web:
       exposure:

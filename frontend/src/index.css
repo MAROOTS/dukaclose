@@ -21,6 +21,10 @@
 
     --color-brass-500: #b8892b;
 
+    /* WhatsApp's green, only for buttons that open WhatsApp. Too light for white text: use ink on it. */
+    --color-whatsapp: #25d366;
+    --color-whatsapp-600: #1fbe5b;
+
     --color-ledger: #b3372e;
     --color-ledger-50: #fbeceb;
     --color-ledger-700: #8a2a23;
