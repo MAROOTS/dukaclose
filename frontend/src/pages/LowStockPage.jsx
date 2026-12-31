@@ -45,7 +45,7 @@ export default function LowStockPage() {
                                 <RecordLine key={`${i.shopId}-${i.itemId}`} title={i.itemName}
                                             lines={[i.shopName, i.lastMovementAt ? `Last moved ${formatDateTime(i.lastMovementAt)}` : 'No movement yet']}
                                             amount={<span className="text-ledger">{formatQty(i.onHand, i.unit)}</span>}
-                                            amountSub={`Reorder at ${formatQty(i.reorderLevel, i.unit)}`}
+                                            amountSub={`Warning set at ${formatQty(i.reorderLevel, i.unit)}`}
                                             onClick={() => openIn(i.shopId, `/stock/${i.itemId}`)} />
                             ))}
                         </ul>

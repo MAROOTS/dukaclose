@@ -57,7 +57,7 @@ export default function DayReport({ report }) {
             </Block>
 
             {report.refunds && report.refunds.count > 0 && (
-                <Block title="Refunds" note="Goods brought back from earlier days’ sales. They are not sales: they take money out and reduce net sales.">
+                <Block title="Refunds" note="Goods brought back from earlier days’ sales. They are not sales: they take money out and reduce what you sold.">
                     <Lines
                         rows={[
                             [`Refunded (${report.refunds.count})`, `−${formatKsh(report.refunds.totalMinor)}`, { strong: true }],
@@ -96,7 +96,7 @@ export default function DayReport({ report }) {
                                 categoryLabel(x.category),
                                 `${x.direction === 'IN' ? '+' : '−'}${formatKsh(x.totalMinor)}`,
                             ]),
-                            ['Operating expenses', formatKsh(m.operatingExpensesMinor), { strong: true }],
+                            ['Expenses', formatKsh(m.operatingExpensesMinor), { strong: true }],
                         ]}
                     />
                 )}
@@ -137,7 +137,7 @@ export default function DayReport({ report }) {
 
                 {st.adjustments.length > 0 && (
                     <>
-                        <h3 className="mt-6 text-sm font-medium">Stock adjustments</h3>
+                        <h3 className="mt-6 text-sm font-medium">Stock corrections</h3>
                         <ul className="divide-y divide-line border-y border-line">
                             {st.adjustments.map((a, i) => (
                                 <li key={i} className="flex items-start justify-between gap-4 py-3">
@@ -162,12 +162,11 @@ export default function DayReport({ report }) {
                 <Block title="Estimated profit" note="A shop-management estimate. It is not a full accounting statement or a tax figure.">
                     <Lines
                         rows={[
-                            ['Net sales', formatKsh(p.netSalesMinor)],
-                            ['Cost of goods sold', `−${formatKsh(p.costOfGoodsSoldMinor)}`],
-                            ['Gross profit', formatKsh(p.grossProfitMinor)],
-                            ['Operating expenses', `−${formatKsh(p.operatingExpensesMinor)}`],
+                            ['Sales, after refunds', formatKsh(p.netSalesMinor)],
+                            ['What those goods cost you', `−${formatKsh(p.costOfGoodsSoldMinor)}`],
+                            ['Profit before expenses', formatKsh(p.grossProfitMinor)],
+                            ['Expenses', `−${formatKsh(p.operatingExpensesMinor)}`],
                             ['Estimated profit', formatKsh(p.estimatedProfitMinor), { strong: true }],
-                            ['Net sales (after refunds)', formatKsh(p.netSalesMinor)],
                         ]}
                     />
                     <h3 className="mt-6 text-sm font-medium">Shown separately, not subtracted above</h3>

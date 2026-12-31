@@ -15,6 +15,7 @@ import SellPage from './pages/SellPage'
 import CustomerPage from './pages/CustomerPage'
 import DeniPage from './pages/DeniPage'
 import MoneyPage from './pages/MoneyPage'
+import MorePage from './pages/MorePage'
 import ClosedDayPage from './pages/ClosedDayPage'
 import CloseDayPage from './pages/CloseDayPage'
 import ClosesPage from './pages/ClosesPage'
@@ -70,6 +71,7 @@ export default function App() {
                         <Route path="close" element={<CloseDayPage />} />
                         <Route path="closes" element={<ClosesPage />} />
                         <Route path="closes/:date" element={<ClosedDayPage />} />
+                        <Route path="more" element={<MorePage />} />
                         <Route path="account/password" element={<ChangePasswordPage />} />
                         <Route element={<RequirePlatformAdmin />}>
                             <Route element={<PlatformLayout />}>

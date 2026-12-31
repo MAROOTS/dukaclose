@@ -55,7 +55,7 @@ public class SaleReversalService {
         }
         if (openDay == null || !openDay.getId().equals(sale.getShopDayId())) {
             throw ApiException.conflict("DAY_CLOSED",
-                    "This sale belongs to a day that is already closed. Ask the owner to record an adjustment.");
+                    "This sale belongs to a day that is already closed. Ask the owner to record a refund.");
         }
         if (sale.getStatus() == SaleStatus.REVERSED) {
             throw ApiException.conflict("ALREADY_REVERSED", "This sale was already reversed.");

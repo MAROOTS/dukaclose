@@ -5,8 +5,16 @@ import { UNITS } from '../../lib/units'
 import Alert from '../../ui/Alert'
 import Button from '../../ui/Button'
 import Field from '../../ui/Field'
+import PaymentChoice from './PaymentChoice'
 
 const CHIPS = [['0.25', '¼'], ['0.5', '½'], ['1', '1'], ['2', '2']]
+const HINTS = {
+    CASH: 'This cash goes in the drawer.',
+    POCHI: 'See the M-Pesa message before you confirm.',
+    TILL: 'See the M-Pesa message before you confirm.',
+}
+const HOW = { CASH: 'in cash', POCHI: 'by Pochi', TILL: 'by till', DENI: 'on deni' }
+
 const iconButton =
     'flex h-11 w-11 items-center justify-center rounded-lg border border-line-strong text-ink-soft hover:bg-ink/5'
 
@@ -55,22 +63,12 @@ function QuantityControl({ line, onChange }) {
 }
 
 export default function PayStage({
-                                     lines, total, pay, amounts, amountsInvalid, paid, received, onReceived,
-                                     onQty, onRemove, onPay, onRest, canConfirm, submitting, onConfirm, error, blocked,
-                                     deniSection, deniMissing,
-                                 }) {
-    const diff = total === null ? null : total - paid
-    const cash = amounts.CASH
+    lines, total, payment, received, onReceived, onQty, onRemove,
+    canConfirm, submitting, onConfirm, error, blocked, deniSection, deniMissing,
+}) {
+    const cash = payment.amounts.CASH
     const receivedMinor = received.trim() === '' ? null : parseKshToMinor(received)
     const change = receivedMinor !== null && cash > 0 ? receivedMinor - cash : null
-
-    let status
-    if (total === null) status = 'Fix the quantities above first.'
-    else if (amountsInvalid) status = 'Check the amounts. Use numbers like 500 or 500.50.'
-    else if (diff === 0) status = 'Payments match the total.'
-    else if (diff > 0) status = `${formatKsh(diff)} still to be paid.`
-    else status = `${formatKsh(-diff)} too much.`
-    const matches = total !== null && !amountsInvalid && diff === 0
 
     return (
         <div>
@@ -107,23 +105,14 @@ export default function PayStage({
 
             <section className="mt-10">
                 <h2 className="font-display text-2xl font-medium">How was it paid?</h2>
-                <div className="mt-4 space-y-3">
-                    {SALE_METHODS.map((m) => (
-                        <div key={m.value} className="flex items-end gap-2">
-                            <div className="min-w-0 flex-1">
-                                <Field id={`pay-${m.value}`} label={m.label} inputMode="decimal" placeholder="0"
-                                       value={pay[m.value]} onChange={(e) => onPay(m.value, e.target.value)} />
-                            </div>
-                            <button type="button" onClick={() => onRest(m.value)}
-                                    className="h-12 shrink-0 rounded-xl px-3 text-sm font-medium text-forest-700 hover:bg-forest-50">
-                                Fill rest
-                            </button>
-                        </div>
-                    ))}
+                <div className="mt-4">
+                    <PaymentChoice methods={SALE_METHODS} payment={payment} hints={HINTS} label="How was it paid?" idPrefix="pay" />
                 </div>
-                <p role="status" className={`mt-4 text-sm font-medium ${matches ? 'text-forest-700' : 'text-ledger'}`}>{status}</p>
+                {total === null && (
+                    <p role="status" className="mt-3 text-sm font-medium text-ledger">Fix the quantities above first.</p>
+                )}
 
-                {amounts.DENI > 0 && deniSection}
+                {payment.amounts.DENI > 0 && deniSection}
                 {deniMissing && (
                     <p role="status" className="mt-3 text-sm font-medium text-ledger">
                         Add the customer and a due date for the deni.
@@ -132,11 +121,11 @@ export default function PayStage({
 
                 {cash > 0 && (
                     <div className="mt-6 max-w-xs">
-                        <Field id="cash-received" label="Cash received (optional)" inputMode="decimal" placeholder="e.g. 1000"
+                        <Field id="cash-received" label="Cash the customer gave you, to work out change" inputMode="decimal" placeholder="e.g. 1000"
                                value={received} onChange={(e) => onReceived(e.target.value)} />
                         {change !== null && (
                             <p className={`mt-2 font-display text-2xl font-medium tabular-nums ${change < 0 ? 'text-ledger' : ''}`}>
-                                {change >= 0 ? `Change due ${formatKsh(change)}` : `Short by ${formatKsh(-change)}`}
+                                {change >= 0 ? `Give back ${formatKsh(change)}` : `Short by ${formatKsh(-change)}`}
                             </p>
                         )}
                     </div>
@@ -147,7 +136,7 @@ export default function PayStage({
 
             <div className="mt-8">
                 <Button onClick={onConfirm} loading={submitting} disabled={!canConfirm || blocked} className="w-full sm:w-auto">
-                    {total ? `Confirm sale, ${formatKsh(total)}` : 'Confirm sale'}
+                    {total ? `Confirm ${formatKsh(total)}${payment.split ? '' : ` ${HOW[payment.choice]}`}` : 'Confirm sale'}
                 </Button>
             </div>
         </div>

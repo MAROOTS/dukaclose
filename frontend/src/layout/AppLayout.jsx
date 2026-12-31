@@ -1,17 +1,6 @@
 import { useId, useState } from 'react'
-import { Link , NavLink, Outlet } from 'react-router-dom'
-import {
-    Building2,
-    CalendarCheck,
-    Home, LayoutDashboard,
-    LogOut, Moon,
-    Package,
-    Receipt,
-    ShoppingCart,
-    Store, UserCog,
-    Users,
-    Wallet, KeyRound, ShieldCheck
-} from 'lucide-react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { KeyRound, LogOut, Menu, ShieldCheck, Store } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { errorMessage } from '../api/client'
 import SubscriptionBanner from '../features/subscription/SubscriptionBanner'
@@ -19,21 +8,7 @@ import { initials } from '../lib/names'
 import Alert from '../ui/Alert'
 import { SelectField } from '../ui/Field'
 import Logo from '../ui/Logo'
-
-const NAV = [
-    { to: '/', label: 'Home', icon: Home, end: true, sidebarOnly: true },
-    { to: '/owner', label: 'Overview', icon: LayoutDashboard, ownerOnly: true },
-    { to: '/sell', label: 'Sell', icon: ShoppingCart },
-    { to: '/sales', label: 'Sales', icon: Receipt },
-    { to: '/deni', label: 'Deni', icon: Users },
-    { to: '/money', label: 'Money', icon: Wallet },
-    { to: '/stock', label: 'Stock', icon: Package },
-    { to: '/staff', label: 'Staff', icon: UserCog, ownerOnly: true, sidebarOnly: true },
-    { to: '/shops', label: 'Shops', icon: Building2, ownerOnly: true, sidebarOnly: true },
-    { to: '/close', label: 'Close day', icon: Moon, sidebarOnly: true },
-    { to: '/closes', label: 'Past days', icon: CalendarCheck, sidebarOnly: true },
-    { to: '/platform', label: 'Platform', icon: ShieldCheck, adminOnly: true, sidebarOnly: true },
-]
+import { navFor } from './nav'
 
 function ShopSwitcher() {
     const { shops, selectedShop, selectShop } = useAuth()
@@ -70,14 +45,13 @@ export default function AppLayout() {
     const { me, isOwner, isPlatformAdmin, shops, logout } = useAuth()
     const [logoutError, setLogoutError] = useState('')
 
-    // Someone who only runs the platform, with no business or shop of their own, gets the console and nothing else
-    const consoleOnly = isPlatformAdmin && !isOwner && shops.length === 0
-    const items = consoleOnly
-        ? NAV.filter((item) => item.adminOnly)
-        : NAV.filter((item) => (!item.ownerOnly || isOwner) && (!item.adminOnly || isPlatformAdmin))
+    const { pathname } = useLocation()
+    const { consoleOnly, items } = navFor({ isOwner, isPlatformAdmin, shops })
     const role = consoleOnly ? 'Platform admin' : isOwner ? 'Owner' : 'Cashier'
-    const tabs = items.filter((item) => !item.sidebarOnly && !(isOwner && item.to === '/money'))
-    const showBottomNav = tabs.length > 1
+    const more = items.filter((item) => !item.tab)
+    const inMore = ['/more', '/account', ...more.map((item) => item.to)].some((to) => pathname.startsWith(to))
+    const tabs = [...items.filter((item) => item.tab), { to: '/more', label: 'More', icon: Menu, active: inMore }]
+    const showBottomNav = !consoleOnly
 
     async function handleLogout() {
         setLogoutError('')
@@ -147,23 +121,26 @@ export default function AppLayout() {
                     <div className="min-w-0 flex-1">
                         {!consoleOnly && <ShopSwitcher />}
                     </div>
-                    {isPlatformAdmin && (
-                        <Link to="/platform" aria-label="Platform console"
-                              className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft hover:bg-ink/5">
-                            <ShieldCheck className="h-5 w-5" />
-                        </Link>
+                    {/* without the bottom bar there is no More page to hold these */}
+                    {!showBottomNav && (
+                        <>
+                            <Link to="/platform" aria-label="Platform console"
+                                  className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft hover:bg-ink/5">
+                                <ShieldCheck className="h-5 w-5" />
+                            </Link>
+                            <Link to="/account/password" aria-label="Change password"
+                                  className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft hover:bg-ink/5">
+                                <KeyRound className="h-5 w-5" />
+                            </Link>
+                            <button
+                                onClick={handleLogout}
+                                aria-label="Log out"
+                                className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft hover:bg-ink/5"
+                            >
+                                <LogOut className="h-5 w-5" />
+                            </button>
+                        </>
                     )}
-                    <Link to="/account/password" aria-label="Change password"
-                          className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft hover:bg-ink/5">
-                        <KeyRound className="h-5 w-5" />
-                    </Link>
-                    <button
-                        onClick={handleLogout}
-                        aria-label="Log out"
-                        className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft hover:bg-ink/5"
-                    >
-                        <LogOut className="h-5 w-5" />
-                    </button>
                 </header>
 
                 <main
@@ -180,27 +157,27 @@ export default function AppLayout() {
                     <Outlet />
                 </main>
 
-                {/* Tabs: phones, only when there is more than one destination */}
+                {/* Tabs: phones */}
                 {showBottomNav && (
                     <nav
                         aria-label="Main"
                         className="mobile-bottom-nav no-print fixed inset-x-2 z-30 mx-auto max-w-xl rounded-2xl border border-white/80 bg-surface/90 p-1 shadow-[0_12px_35px_-12px_rgba(23,48,43,0.32)] backdrop-blur-xl lg:hidden"
                     >
                         <ul className="mx-auto flex max-w-md gap-0.5">
-                            {tabs.map(({ to, label, icon: Icon, end }) => (
+                            {tabs.map(({ to, label, icon: Icon, end, active }) => (
                                 <li key={to} className="min-w-0 flex-1">
                                     <NavLink
                                         to={to}
                                         end={end}
                                         className={({ isActive }) =>
                                             `flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-600 ${
-                                                isActive ? 'bg-forest-50 text-forest-700' : 'text-ink-faint hover:bg-ink/5'
+                                                isActive || active ? 'bg-forest-50 text-forest-700' : 'text-ink-faint hover:bg-ink/5'
                                             }`
                                         }
                                     >
                                         {({ isActive }) => (
                                             <>
-                                                <Icon className="h-5 w-5 shrink-0" strokeWidth={isActive ? 2.25 : 1.75} aria-hidden="true" />
+                                                <Icon className="h-5 w-5 shrink-0" strokeWidth={isActive || active ? 2.25 : 1.75} aria-hidden="true" />
                                                 <span className="max-w-full truncate">{label}</span>
                                             </>
                                         )}

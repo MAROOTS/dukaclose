@@ -114,7 +114,7 @@ public class SaleService {
             }
             if (row.getOnHand().compareTo(quantity) < 0) {
                 throw ApiException.conflict("INSUFFICIENT_STOCK", item.getName() + ": only "
-                        + plain(row.getOnHand()) + " " + unitWord(item.getUnit()) + " on hand.");
+                        + plain(row.getOnHand()) + " " + unitWord(item.getUnit()) + " left.");
             }
 
             long lineTotal = cents(quantity.multiply(BigDecimal.valueOf(row.getPriceMinor())));

@@ -1,7 +1,7 @@
 export const UNITS = {
-    PIECE: { label: 'Pieces', short: 'pc', plural: 'pieces', decimals: 0 },
-    KG: { label: 'Kilograms', short: 'kg', plural: 'kg', decimals: 3 },
-    LITRE: { label: 'Litres', short: 'L', plural: 'litres', decimals: 3 },
+    PIECE: { label: 'Pieces', one: 'piece', short: 'pc', plural: 'pieces', decimals: 0 },
+    KG: { label: 'Kilograms', one: 'kg', short: 'kg', plural: 'kg', decimals: 3 },
+    LITRE: { label: 'Litres', one: 'litre', short: 'L', plural: 'litres', decimals: 3 },
 }
 
 export function formatQty(value, unit) {

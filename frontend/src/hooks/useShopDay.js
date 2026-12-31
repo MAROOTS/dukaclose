@@ -17,7 +17,7 @@ export function useShopDay(shopId) {
             setError('')
         } catch (err) {
             if (id !== latest.current) return
-            setError(errorMessage(err, 'Could not load today’s book.'))
+            setError(errorMessage(err, 'Could not load today.'))
         } finally {
             if (id === latest.current) setLoading(false)
         }

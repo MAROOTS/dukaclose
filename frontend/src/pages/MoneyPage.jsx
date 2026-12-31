@@ -38,7 +38,7 @@ function MoneyBook({ shop }) {
             setError('')
         } catch (err) {
             if (id !== latest.current) return
-            setError(errorMessage(err, 'Could not load the money book.'))
+            setError(errorMessage(err, 'Could not load the money records.'))
         } finally {
             if (id === latest.current) {
                 setLoading(false)
@@ -64,7 +64,7 @@ function MoneyBook({ shop }) {
                 <h2 className="font-display text-2xl font-medium">Record money</h2>
                 <div className="mt-4">
                     {status && !openDate ? (
-                        <p className="max-w-md text-ink-soft">Open today’s book on the Home page before recording money.</p>
+                        <p className="max-w-md text-ink-soft">Open the day on the Home page before recording money.</p>
                     ) : canAdd ? (
                         <MoneyForm shopId={shop.id} onDone={() => load(0)} />
                     ) : (
@@ -74,7 +74,7 @@ function MoneyBook({ shop }) {
             </section>
 
             <section className="mt-12">
-                <h2 className="font-display text-2xl font-medium">The book</h2>
+                <h2 className="font-display text-2xl font-medium">What was recorded</h2>
                 <div className="mt-4 max-w-xs">
                     <Field id="money-date" label="Day" type="date" value={date || meta?.date || ''}
                            onChange={(e) => setDate(e.target.value)} />

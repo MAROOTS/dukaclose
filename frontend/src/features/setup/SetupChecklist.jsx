@@ -39,7 +39,7 @@ const ADD_CASHIER = {
 const OPEN_DAY = {
     key: 'day',
     title: 'Open your first day',
-    text: 'Count the cash in the drawer, then open today’s book further down this page.',
+    text: 'Count the cash in the drawer, then open the day further down this page.',
     actions: [{ focus: 'opening-float', label: 'Open the day' }],
 }
 

@@ -64,7 +64,7 @@ export default function DayPanel({ shop, day: shopDay }) {
     if (!status) {
         return (
             <Page>
-                <Alert>{loadError || 'Could not load today’s book.'}</Alert>
+                <Alert>{loadError || 'Could not load today.'}</Alert>
             </Page>
         )
     }
@@ -75,10 +75,10 @@ export default function DayPanel({ shop, day: shopDay }) {
         const floatDiff = day.floatDifferenceMinor // only the owner receives this
         return (
             <Page>
-                <h2 className="font-display text-2xl font-medium">Today’s book is open</h2>
+                <h2 className="font-display text-2xl font-medium">The day is open</h2>
                 <dl className="mt-5 grid max-w-sm grid-cols-2 gap-6">
                     <div>
-                        <dt className="text-sm text-ink-soft">Opening float</dt>
+                        <dt className="text-sm text-ink-soft">Cash at the start</dt>
                         <dd className="mt-1 font-display text-2xl font-medium tabular-nums">{formatKsh(day.openingFloatMinor)}</dd>
                     </div>
                     <div>
@@ -93,7 +93,7 @@ export default function DayPanel({ shop, day: shopDay }) {
                 {day.stale && (
                     <div className="mt-6 max-w-md">
                         <Alert>
-                            This book is from {formatBusinessDate(day.businessDate)} and has not been closed.
+                            {formatBusinessDate(day.businessDate)} has not been closed.
                             A new day cannot start until it is closed.
                         </Alert>
                     </div>
@@ -101,7 +101,7 @@ export default function DayPanel({ shop, day: shopDay }) {
                 {floatDiff !== null && floatDiff !== undefined && floatDiff !== 0 && (
                     <div className="mt-6 max-w-md">
                         <Alert>
-                            The opening float is {formatKsh(Math.abs(floatDiff))} {floatDiff > 0 ? 'more' : 'less'} than the
+                            The day started with {formatKsh(Math.abs(floatDiff))} {floatDiff > 0 ? 'more' : 'less'} than the
                             last close counted ({formatKsh(day.carriedOverMinor)}).
                         </Alert>
                     </div>
@@ -119,7 +119,7 @@ export default function DayPanel({ shop, day: shopDay }) {
     if (status.lastCloseDate === status.today) {
         return (
             <Page>
-                <h2 className="font-display text-2xl font-medium">Today’s book is closed</h2>
+                <h2 className="font-display text-2xl font-medium">Today is closed</h2>
                 <p className="mt-2 max-w-sm text-ink-soft">
                     Nothing more can be added to {formatBusinessDate(status.today)}. A new day can be opened tomorrow.
                 </p>
@@ -133,9 +133,9 @@ export default function DayPanel({ shop, day: shopDay }) {
 
     return (
         <Page>
-            <h2 className="font-display text-2xl font-medium">Open today’s book</h2>
+            <h2 className="font-display text-2xl font-medium">Open the day</h2>
             <p className="mt-2 max-w-sm text-ink-soft">
-                Count the cash in the drawer before the first sale. This is your opening float.
+                Count the cash in the drawer before the first sale. Then you can start selling.
             </p>
             <form onSubmit={handleOpen} className="mt-6 max-w-sm space-y-5">
                 <Field
