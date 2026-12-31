@@ -45,7 +45,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class SignupService {
 
     /** The date on the terms and privacy pages at digiduka.co.ke. Change it whenever they change. */
-    public static final String TERMS_VERSION = "2026-12-30";
+    public static final String TERMS_VERSION = "2026-12-31";
     /** Signups one address may make in a day. Many phones share one address on mobile data, so not too few. */
     public static final int MAX_PER_ADDRESS = 5;
     public static final Duration ADDRESS_WINDOW = Duration.ofDays(1);
