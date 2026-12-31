@@ -235,6 +235,7 @@ export default {
             ]],
             ['Nani mwingine anaishughulikia', [
                 'Seva zetu tunazikodisha kutoka kwa kampuni ya kuhifadhi data (hosting), ambayo inatuhifadhia data na hairuhusiwi kuitumia kwa jambo lingine. Tunaweza pia kutoa data pale sheria inapotutaka, kwa mfano kwa mahakama au mamlaka husika.',
+                'Duka jipya likijisajili, tunajitumia barua pepe yenye jina la duka, mpango wake, na jina na nambari ya simu ya mwenye duka, ili tuweze kumpigia. Resend, kampuni inayotutumia barua pepe, ndiyo inayoshughulikia ujumbe huo.',
                 'Rekodi za kila biashara zimetenganishwa. Watu wa biashara moja hawawezi kuona rekodi za biashara nyingine.',
             ]],
             ['Data inayohifadhiwa nje ya Kenya', [

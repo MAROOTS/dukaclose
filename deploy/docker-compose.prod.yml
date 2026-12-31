@@ -51,6 +51,11 @@ services:
       DUKA_BOOTSTRAP_OWNER_NAME: ${DUKA_BOOTSTRAP_OWNER_NAME:-}
       DUKA_BOOTSTRAP_OWNER_PHONE: ${DUKA_BOOTSTRAP_OWNER_PHONE:-}
       DUKA_BOOTSTRAP_OWNER_PASSWORD: ${DUKA_BOOTSTRAP_OWNER_PASSWORD:-}
+      # signup alerts: off while DUKA_ALERT_EMAIL is empty
+      DUKA_APP_URL: https://${DUKA_DOMAIN:-close.digiduka.co.ke}
+      DUKA_ALERT_EMAIL: ${DUKA_ALERT_EMAIL:-}
+      DUKA_MAIL_FROM: ${DUKA_MAIL_FROM:-alerts@digiduka.co.ke}
+      DUKA_MAIL_PASSWORD: ${DUKA_MAIL_PASSWORD:-}
       TZ: UTC
     read_only: true
     tmpfs:
