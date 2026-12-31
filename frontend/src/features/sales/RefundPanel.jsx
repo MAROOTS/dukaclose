@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import api, { errorMessage } from '../../api/client'
 import { formatBusinessDate, formatDateTime } from '../../lib/dates'
-import { formatKsh, minorToInput, parseKshToMinor } from '../../lib/money'
+import { usePayment } from '../../hooks/usePayment'
+import { formatKsh } from '../../lib/money'
 import { METHODS, methodLabel } from '../../lib/sales'
 import { UNITS, formatQty, parseQty } from '../../lib/units'
 import Alert from '../../ui/Alert'
@@ -10,6 +11,7 @@ import Field from '../../ui/Field'
 import Notice from '../../ui/Notice'
 import Segmented from '../../ui/Segmented'
 import Spinner from '../../ui/Spinner'
+import PaymentChoice from './PaymentChoice'
 
 const DISPOSITIONS = [
     { value: 'RESTOCK', label: 'Back on the shelf' },
@@ -53,8 +55,6 @@ function RefundForm({ shop, options, openDay, onDone }) {
     const [qty, setQty] = useState({})
     const [disp, setDisp] = useState({})
     const [reason, setReason] = useState('')
-    const [pay, setPay] = useState({ CASH: '', POCHI: '', TILL: '' })
-    const [payTouched, setPayTouched] = useState(false)
     const [quote, setQuote] = useState(null)
     const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState('')
@@ -110,44 +110,16 @@ function RefundForm({ shop, options, openDay, onDone }) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [linesKey, hasProblem, shop.id, options.saleId])
 
-    // Until the owner edits the boxes, everything to pay back is cash
     const payout = quote?.payoutMinor ?? 0
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        if (!payTouched) setPay({ CASH: payout > 0 ? minorToInput(payout) : '', POCHI: '', TILL: '' })
-    }, [payout, payTouched])
-
-    const amounts = {}
-    let amountsInvalid = false
-    for (const m of METHODS) {
-        const text = pay[m.value].trim()
-        const value = text === '' ? 0 : parseKshToMinor(text)
-        if (value === null) amountsInvalid = true
-        amounts[m.value] = value ?? 0
-    }
-    const paidBack = Object.values(amounts).reduce((a, b) => a + b, 0)
-    const matches = quote && !amountsInvalid && paidBack === payout
-    const canSubmit = Boolean(openDay) && quote && !hasProblem && reason.trim().length >= 3 && matches && !submitting
-
-    function handlePay(method, text) {
-        setPayTouched(true)
-        setPay((p) => ({ ...p, [method]: text }))
-    }
-
-    function fillRest(method) {
-        const remaining = payout - (paidBack - amounts[method])
-        if (remaining > 0) {
-            setPayTouched(true)
-            setPay((p) => ({ ...p, [method]: minorToInput(remaining) }))
-        }
-    }
+    const payment = usePayment(METHODS, payout)
+    const canSubmit = Boolean(openDay) && quote && !hasProblem && reason.trim().length >= 3 && payment.matches && !submitting
 
     async function handleSubmit(event) {
         event.preventDefault()
         if (!canSubmit) return
         setError('')
         setDone('')
-        const payouts = METHODS.filter((m) => amounts[m.value] > 0).map((m) => ({ method: m.value, amountMinor: amounts[m.value] }))
+        const payouts = METHODS.filter((m) => payment.amounts[m.value] > 0).map((m) => ({ method: m.value, amountMinor: payment.amounts[m.value] }))
         const body = { lines, payouts, reason: reason.trim() }
         const sig = JSON.stringify(body)
         if (!attempt.current.key || attempt.current.sig !== sig) attempt.current = { key: crypto.randomUUID(), sig }
@@ -163,7 +135,7 @@ function RefundForm({ shop, options, openDay, onDone }) {
             setQty({})
             setDisp({})
             setReason('')
-            setPayTouched(false)
+            payment.reset()
             await onDone()
         } catch (err) {
             const code = err.response?.data?.code
@@ -183,7 +155,7 @@ function RefundForm({ shop, options, openDay, onDone }) {
         <form onSubmit={handleSubmit} className="mt-8 max-w-md space-y-6">
             <h3 className="font-display text-xl font-medium">Refund items</h3>
             <p className="text-sm text-ink-soft">
-                For goods the customer brought back after the day was closed. The refund is recorded on today’s book. The
+                For goods the customer brought back after the day was closed. The refund is recorded today. The
                 original sale stays as it was.
             </p>
 
@@ -237,22 +209,8 @@ function RefundForm({ shop, options, openDay, onDone }) {
 
             {quote && quote.payoutMinor > 0 && (
                 <div className="space-y-3">
-                    {METHODS.map((m) => (
-                        <div key={m.value} className="flex items-end gap-2">
-                            <div className="min-w-0 flex-1">
-                                <Field id={`rp-${m.value}`} label={`Paid back by ${m.label}`} inputMode="decimal" placeholder="0"
-                                       value={pay[m.value]} onChange={(e) => handlePay(m.value, e.target.value)} />
-                            </div>
-                            <button type="button" onClick={() => fillRest(m.value)}
-                                    className="h-12 shrink-0 rounded-xl px-3 text-sm font-medium text-forest-700 hover:bg-forest-50">
-                                Fill rest
-                            </button>
-                        </div>
-                    ))}
-                    <p role="status" className={`text-sm font-medium ${matches ? 'text-forest-700' : 'text-ledger'}`}>
-                        {amountsInvalid ? 'Check the amounts.' : matches ? 'Payments match what is to be paid back.'
-                            : paidBack < payout ? `${formatKsh(payout - paidBack)} still to be paid back.` : `${formatKsh(paidBack - payout)} too much.`}
-                    </p>
+                    <PaymentChoice methods={METHODS} payment={payment} label="How did you pay it back?" idPrefix="rp"
+                                   boxLabel={(m) => `Paid back by ${m.label}`} />
                     <p className="text-sm text-ink-soft">Only cash comes out of the drawer.</p>
                 </div>
             )}
@@ -261,7 +219,7 @@ function RefundForm({ shop, options, openDay, onDone }) {
                    value={reason} onChange={(e) => setReason(e.target.value)} />
 
             {!openDay && (
-                <Alert>Open today’s book on the Home page first. A refund is recorded on today’s book.</Alert>
+                <Alert>Open the day on the Home page first. A refund is recorded today.</Alert>
             )}
             {error && <Alert>{error}</Alert>}
             {done && <Notice>{done}</Notice>}

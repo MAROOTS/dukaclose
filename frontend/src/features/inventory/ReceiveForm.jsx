@@ -66,7 +66,7 @@ export default function ReceiveForm({ shopId, item, hasHistory, onDone }) {
                 totalCostMinor: totalMinor,
                 note: note.trim() || null,
             })
-            setDone(`${formatQty(data.quantityDelta, item.unit)} added. On hand: ${formatQty(data.balanceAfter, item.unit)}.`)
+            setDone(`${formatQty(data.quantityDelta, item.unit)} added. You now have ${formatQty(data.balanceAfter, item.unit)}.`)
             setRequestId(crypto.randomUUID())
             setAmount('')
             setTotal('')

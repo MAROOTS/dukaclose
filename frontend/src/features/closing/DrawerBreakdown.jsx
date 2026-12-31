@@ -11,7 +11,7 @@ export default function DrawerBreakdown({ drawer }) {
         <div>
             <Lines
                 rows={[
-                    ['Opening float', formatKsh(drawer.openingFloatMinor)],
+                    ['Cash at the start', formatKsh(drawer.openingFloatMinor)],
                     ['Cash sales', `+${formatKsh(drawer.cashSalesMinor)}`],
                     ['Cash collected from deni', `+${formatKsh(drawer.cashCollectionsMinor)}`],
                     ['Other cash received', `+${formatKsh(drawer.otherCashInMinor)}`],

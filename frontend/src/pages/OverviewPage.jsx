@@ -86,13 +86,13 @@ function Overview({ business, shops }) {
 
                         <div className="mt-6">
                             <Rows>
-                                <Row label="Sales rung up" value={`${t.salesCount}`} to={recordsPath('sales', range)} />
+                                <Row label="Number of sales" value={`${t.salesCount}`} to={recordsPath('sales', range)} />
                                 <Row label="Paid in cash" value={formatKsh(t.cashSalesMinor)} />
                                 <Row label="Paid by Pochi" value={formatKsh(t.pochiSalesMinor)} />
                                 <Row label="Paid by till" value={formatKsh(t.tillSalesMinor)} />
                                 <Row label="On deni (credit)" value={formatKsh(t.deniSalesMinor)} />
                                 <Row label="Refunded" value={`−${formatKsh(t.refundsTotalMinor)}`} to={recordsPath('refunds', range)} />
-                                <Row label="Net sales" value={formatKsh(t.netSalesMinor)} strong />
+                                <Row label="Sales, after refunds" value={formatKsh(t.netSalesMinor)} strong />
                                 <Row label="Deni collected" sub="Not sales: money coming in" value={formatKsh(t.collectionsTotalMinor)}
                                      to={recordsPath('collections', range)} />
                             </Rows>
@@ -141,10 +141,10 @@ function Overview({ business, shops }) {
                         <Delta now={t.estimatedProfitMinor} before={d.previous.estimatedProfitMinor} label={COMPARE_LABEL[period]} />
                         <div className="mt-6">
                             <Rows>
-                                <Row label="Net sales (after refunds)" value={formatKsh(t.netSalesMinor)} />
-                                <Row label="Cost of goods sold" value={`−${formatKsh(t.costOfGoodsSoldMinor)}`} />
-                                <Row label="Gross profit" value={formatKsh(t.grossProfitMinor)} />
-                                <Row label="Operating expenses" value={`−${formatKsh(t.operatingExpensesMinor)}`} strong
+                                <Row label="Sales, after refunds" value={formatKsh(t.netSalesMinor)} />
+                                <Row label="What those goods cost you" value={`−${formatKsh(t.costOfGoodsSoldMinor)}`} />
+                                <Row label="Profit before expenses" value={formatKsh(t.grossProfitMinor)} />
+                                <Row label="Expenses" value={`−${formatKsh(t.operatingExpensesMinor)}`} strong
                                      to={recordsPath('expenses', range)} />
                             </Rows>
                         </div>

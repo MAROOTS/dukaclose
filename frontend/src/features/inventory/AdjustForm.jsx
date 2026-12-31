@@ -34,7 +34,7 @@ export default function AdjustForm({ shopId, item, onDone }) {
             return
         }
         if (direction === 'remove' && quantity > Number(item.onHand)) {
-            setError(`Only ${formatQty(item.onHand, item.unit)} on hand.`)
+            setError(`You have only ${formatQty(item.onHand, item.unit)}.`)
             return
         }
 
@@ -46,7 +46,7 @@ export default function AdjustForm({ shopId, item, onDone }) {
                 reason,
                 note: note.trim() || null,
             })
-            setDone(`Saved. On hand is now ${formatQty(data.balanceAfter, item.unit)}.`)
+            setDone(`Saved. You now have ${formatQty(data.balanceAfter, item.unit)}.`)
             setRequestId(crypto.randomUUID())
             setAmount('')
             setNote('')
@@ -61,7 +61,7 @@ export default function AdjustForm({ shopId, item, onDone }) {
     return (
         <form onSubmit={handleSubmit} className="space-y-5">
             <p className="text-sm text-ink-soft">
-                For stock that left or appeared outside a normal sale or delivery. On hand now: {formatQty(item.onHand, item.unit)}.
+                For anything damaged, expired, lost or miscounted. You have {formatQty(item.onHand, item.unit)} now.
             </p>
 
             <SelectField id="adjust-reason" label="Reason" value={reason} onChange={(e) => setReason(e.target.value)}>
@@ -102,7 +102,7 @@ export default function AdjustForm({ shopId, item, onDone }) {
             {error && <Alert>{error}</Alert>}
             {done && <Notice>{done}</Notice>}
 
-            <Button type="submit" loading={submitting}>Save adjustment</Button>
+            <Button type="submit" loading={submitting}>Save</Button>
         </form>
     )
 }

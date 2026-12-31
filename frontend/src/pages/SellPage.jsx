@@ -9,9 +9,10 @@ import PayStage from '../features/sales/PayStage'
 import Receipt, { ReceiptActions } from '../features/sales/Receipt'
 import { useCart } from '../hooks/useCart'
 import { useInventory } from '../hooks/useInventory'
+import { usePayment } from '../hooks/usePayment'
 import { useShopDay } from '../hooks/useShopDay'
 import { addDays, formatBusinessDate } from '../lib/dates'
-import { formatKsh, minorToInput, parseKshToMinor } from '../lib/money'
+import { formatKsh } from '../lib/money'
 import { isValidPhone } from '../lib/phone'
 import { describeLines, SALE_METHODS, sumLines } from '../lib/sales'
 import Alert from '../ui/Alert'
@@ -19,16 +20,12 @@ import Button, { buttonClass } from '../ui/Button'
 import Notice from '../ui/Notice'
 import Spinner from '../ui/Spinner'
 
-const EMPTY_PAY = { CASH: '', POCHI: '', TILL: '', DENI: '' }
-
 function Sell({ shop }) {
     const { rows, loading: stockLoading, error: stockError, reload } = useInventory(shop.id)
     const { status, loading: dayLoading, error: dayError } = useShopDay(shop.id)
     const cart = useCart(shop.id)
 
     const [stage, setStage] = useState('items') // items | pay | done
-    const [pay, setPay] = useState(EMPTY_PAY)
-    const [touched, setTouched] = useState(false)
     const [received, setReceived] = useState('')
     const [customer, setCustomer] = useState(null) // null | { mode: 'existing', customer } | { mode: 'new', name, phone }
     const [dueDate, setDueDate] = useState('')
@@ -62,27 +59,14 @@ function Sell({ shop }) {
     const total = sumLines(described)
     const inCart = Object.fromEntries(cartLines.map((l) => [l.itemId, l.qty]))
 
-    // Until the cashier edits the payment boxes, "all cash" follows the total
-    useEffect(() => {
-        if (!touched) setPay({ ...EMPTY_PAY, CASH: total ? minorToInput(total) : '' })
-    }, [total, touched])
+    const payment = usePayment(SALE_METHODS, total)
 
     useEffect(() => {
         if (stage === 'pay' && cartLines.length === 0) setStage('items')
     }, [stage, cartLines.length])
 
-    const amounts = {}
-    let amountsInvalid = false
-    for (const m of SALE_METHODS) {
-        const text = pay[m.value].trim()
-        const value = text === '' ? 0 : parseKshToMinor(text)
-        if (value === null) amountsInvalid = true
-        amounts[m.value] = value ?? 0
-    }
-    const paid = Object.values(amounts).reduce((a, b) => a + b, 0)
-
     // Deni needs a customer and a due date
-    const deniMinor = amounts.DENI
+    const deniMinor = payment.amounts.DENI
     const today = status?.today ?? ''
     const due = dueDate || (today ? addDays(today, 14) : '')
     const customerReady =
@@ -91,27 +75,13 @@ function Sell({ shop }) {
     const dueValid = Boolean(today) && due >= today && due <= addDays(today, 365)
     const deniOk = deniMinor === 0 || (customerReady && dueValid)
 
-    const canConfirm = !submitting && !amountsInvalid && total !== null && total > 0 && paid === total && deniOk
-
-    function handlePay(method, text) {
-        setTouched(true)
-        setPay((p) => ({ ...p, [method]: text }))
-    }
-
-    function handleRest(method) {
-        if (total === null) return
-        const remaining = total - (paid - amounts[method])
-        if (remaining > 0) {
-            setTouched(true)
-            setPay((p) => ({ ...p, [method]: minorToInput(remaining) }))
-        }
-    }
+    const canConfirm = !submitting && total > 0 && payment.matches && deniOk
 
     function startNewSale() {
         cart.clear()
         setStage('items')
         setDone(null)
-        setTouched(false)
+        payment.reset()
         setReceived('')
         setCustomer(null)
         setDueDate('')
@@ -128,8 +98,8 @@ function Sell({ shop }) {
 
         const body = {
             lines: described.map((d) => ({ itemId: d.itemId, quantity: d.qty })),
-            allocations: SALE_METHODS.filter((m) => amounts[m.value] > 0)
-                .map((m) => ({ method: m.value, amountMinor: amounts[m.value] })),
+            allocations: SALE_METHODS.filter((m) => payment.amounts[m.value] > 0)
+                .map((m) => ({ method: m.value, amountMinor: payment.amounts[m.value] })),
         }
         if (deniMinor > 0) {
             body.customer = customer.mode === 'existing'
@@ -160,7 +130,6 @@ function Sell({ shop }) {
                 pendingKey.current = null // a definite refusal: nothing was saved
                 if (code === 'ALLOCATION_MISMATCH') {
                     setError('A price changed while you were selling. The total has been updated. Check the payments.')
-                    setTouched(false)
                     reload()
                 } else {
                     setError(errorMessage(err, 'The sale was not recorded.'))
@@ -196,21 +165,21 @@ function Sell({ shop }) {
         )
     }
 
-    if (!status) return <Alert>{dayError || 'Could not load today’s book.'}</Alert>
+    if (!status) return <Alert>{dayError || 'Could not load today.'}</Alert>
 
     if (!status.openDay) {
         const closedToday = status.lastCloseDate === status.today
         return (
             <div className="max-w-md">
                 <h1 className="font-display text-4xl font-medium tracking-tight">
-                    {closedToday ? 'Today’s book is closed' : 'Open today’s book first'}
+                    {closedToday ? 'Today is closed' : 'Open the day first'}
                 </h1>
                 <p className="mt-3 text-ink-soft">
                     {closedToday
                         ? 'Nothing more can be recorded today. A new day can be opened tomorrow.'
-                        : 'Sales are recorded against an open day. Count the drawer and open the day on the Home page.'}
+                        : 'Count the cash in the drawer, open the day, and you can start selling.'}
                 </p>
-                <Link to="/" className={`${buttonClass()} mt-6`}>Go to Home</Link>
+                <Link to="/" className={`${buttonClass()} mt-6`}>{closedToday ? 'Go to Home' : 'Open the day'}</Link>
             </div>
         )
     }
@@ -233,8 +202,8 @@ function Sell({ shop }) {
             {day.stale && (
                 <div className="mb-6">
                     <Alert>
-                        This book is from {formatBusinessDate(day.businessDate)} and was never closed.
-                        Sales you record now go into that day.
+                        {formatBusinessDate(day.businessDate)} was never closed.
+                        Sales you record now go into that day. To start today, <Link to="/close" className="font-medium underline">close it first</Link>.
                     </Alert>
                 </div>
             )}
@@ -272,16 +241,11 @@ function Sell({ shop }) {
                     <PayStage
                         lines={described}
                         total={total}
-                        pay={pay}
-                        amounts={amounts}
-                        amountsInvalid={amountsInvalid}
-                        paid={paid}
+                        payment={payment}
                         received={received}
                         onReceived={setReceived}
                         onQty={cart.setQty}
                         onRemove={cart.remove}
-                        onPay={handlePay}
-                        onRest={handleRest}
                         canConfirm={canConfirm}
                         submitting={submitting}
                         onConfirm={confirm}

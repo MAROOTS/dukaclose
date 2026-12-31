@@ -59,9 +59,11 @@ function ShopHome() {
 
             {selectedShop.role === 'OWNER' && <SetupChecklist shop={selectedShop} status={day.status} />}
 
+            <DayPanel shop={selectedShop} day={day} />
+
             {isOwner && (
                 <div className="mt-6 flex flex-wrap gap-3">
-                    <Link to="/owner" className={buttonClass()}>Open the overview</Link>
+                    <Link to="/owner" className={`${buttonClass('quiet')} border border-line-strong`}>Open the overview</Link>
                     <Link to="/staff" className={`${buttonClass('quiet')} border border-line-strong`}>Manage staff</Link>
                 </div>
             )}
@@ -76,13 +78,11 @@ function ShopHome() {
                     </span>
                     <span className="min-w-0 flex-1">
                         <span className="block font-semibold text-ink">Money</span>
-                        <span className="mt-0.5 block text-sm text-ink-soft">Record income and expenses, and review the book.</span>
+                        <span className="mt-0.5 block text-sm text-ink-soft">Record expenses, and other cash in or out.</span>
                     </span>
                     <ArrowUpRight className="h-5 w-5 shrink-0 text-ink-faint" aria-hidden="true" />
                 </Link>
             )}
-
-            <DayPanel shop={selectedShop} day={day} />
 
             {isOwner && shops.length > 0 && (
                 <section className="mt-12">

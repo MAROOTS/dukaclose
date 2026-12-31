@@ -75,7 +75,7 @@ export default function ItemPage() {
             </p>
 
             <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-line py-6">
-                <Stat label="On hand">
+                <Stat label="In stock">
                     <span className={item.lowStock ? 'text-ledger' : ''}>{formatQty(item.onHand, item.unit)}</span>
                     {item.lowStock && <span className="mt-1 block font-sans text-sm font-medium text-ledger">Low stock</span>}
                 </Stat>
@@ -83,9 +83,9 @@ export default function ItemPage() {
                     {item.priceMinor === null ? 'Not set' : `${formatKsh(item.priceMinor)}`}
                 </Stat>
                 {canManage && (
-                    <Stat label="Average cost">{noCostYet ? '—' : formatKsh(item.averageCostMinor)}</Stat>
+                    <Stat label="Costs you, on average">{noCostYet ? '—' : formatKsh(item.averageCostMinor)}</Stat>
                 )}
-                <Stat label="Reorder at">{formatQty(item.reorderLevel, item.unit)}</Stat>
+                <Stat label="Warn me at">{formatQty(item.reorderLevel, item.unit)}</Stat>
             </dl>
 
             {canManage && (
@@ -99,8 +99,8 @@ export default function ItemPage() {
                                 value={tab}
                                 onChange={setTab}
                                 options={[
-                                    { value: 'receive', label: 'Receive' },
-                                    { value: 'adjust', label: 'Adjust' },
+                                    { value: 'receive', label: 'Add stock' },
+                                    { value: 'adjust', label: 'Correct' },
                                     { value: 'price', label: 'Price' },
                                     { value: 'history', label: 'History' },
                                 ]}

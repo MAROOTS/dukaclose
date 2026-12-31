@@ -77,7 +77,7 @@ export function auditTitle(e) {
         case 'MONEY_REVERSED': return `Money entry reversed: ${categoryLabel(d.category)}`
         case 'STOCK_OPENING': return `Starting stock: ${d.item}`
         case 'STOCK_RECEIVED': return `Delivery received: ${d.item}`
-        case 'STOCK_ADJUSTED': return `Stock adjusted: ${d.item}`
+        case 'STOCK_ADJUSTED': return `Stock corrected: ${d.item}`
         case 'DAY_OPENED': return `Day opened for ${formatShortDate(d.businessDate)}`
         case 'CASH_COUNTED': return 'Drawer counted'
         case 'DAY_CLOSED': return `Day closed for ${formatShortDate(d.businessDate)}`
@@ -129,7 +129,7 @@ export function auditDetail(e) {
 }
 
 const AMOUNT_LABEL = {
-    DAY_OPENED: 'Opening float', CASH_COUNTED: 'Counted', DAY_CLOSED: 'Sales',
+    DAY_OPENED: 'Cash at the start', CASH_COUNTED: 'Counted', DAY_CLOSED: 'Sales',
     STOCK_OPENING: 'Cost', STOCK_RECEIVED: 'Cost',
 }
 export const auditAmountLabel = (e) => AMOUNT_LABEL[e.kind] ?? null

@@ -317,7 +317,7 @@ export default function InventoryPage() {
                                     <div className="flex shrink-0 items-center gap-2 sm:gap-4">
                                         <div className="text-right">
                                             <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">
-                                                On hand
+                                                In stock
                                             </p>
 
                                             <p

@@ -37,7 +37,7 @@ export function describeLines(lines, byId) {
         let problem = null
         if (qty === null) problem = decimals === 0 ? 'Enter a whole number.' : 'Enter a quantity, like 0.5.'
         else if (row.priceMinor === null) problem = 'This item has no price yet. Ask the owner.'
-        else if (qty > Number(row.onHand)) problem = `Only ${formatQty(row.onHand, row.unit)} on hand.`
+        else if (qty > Number(row.onHand)) problem = `Only ${formatQty(row.onHand, row.unit)} left.`
         return {
             ...line,
             row,

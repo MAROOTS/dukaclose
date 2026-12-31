@@ -22,7 +22,7 @@ const KINDS = {
         hint: 'Sales that stand. Reversed sales are struck through and not counted.',
     },
     expenses: {
-        title: 'Operating expenses', path: 'money-movements', extra: { expensesOnly: true }, summaryLabel: 'Operating expenses',
+        title: 'Expenses', path: 'money-movements', extra: { expensesOnly: true }, summaryLabel: 'Expenses',
         hint: 'Transport, lunch and other expenses. Stock purchases and cash taken out of the drawer are not expenses.',
     },
     collections: {
@@ -38,8 +38,8 @@ const KINDS = {
         hint: 'Shown separately. Not subtracted from the profit estimate.',
     },
     adjustments: {
-        title: 'Stock adjustments', path: 'stock-adjustments', summaryLabel: 'Damaged, expired and lost, at cost',
-        hint: 'Every adjustment is listed. Only damaged, expired and lost stock is in the total.',
+        title: 'Stock corrections', path: 'stock-adjustments', summaryLabel: 'Damaged, expired and lost, at cost',
+        hint: 'Every correction is listed. Only damaged, expired and lost stock is in the total.',
     },
 }
 

@@ -32,7 +32,7 @@ export default function CollectForm({ shopId, customerId, customerName, debts, o
     if (!dayOpen) {
         return (
             <p className="max-w-md text-ink-soft">
-                Open today’s book to collect payments. <Link to="/" className="font-medium text-forest-700 underline">Go to Home</Link>
+                Open the day to collect payments. <Link to="/" className="font-medium text-forest-700 underline">Go to Home</Link>
             </p>
         )
     }

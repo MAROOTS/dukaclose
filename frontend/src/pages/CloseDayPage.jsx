@@ -65,7 +65,7 @@ function CloseDay({ shop }) {
                 <p className="mt-3 text-ink-soft">
                     {closedToday
                         ? 'You can open a new day tomorrow.'
-                        : 'Open today’s book on the Home page first.'}
+                        : 'Open the day on the Home page first.'}
                 </p>
                 <Link to={closedToday ? `/closes/${status.today}` : '/'} className={`${buttonClass()} mt-6`}>
                     {closedToday ? 'See today’s close' : 'Go to Home'}
@@ -114,7 +114,7 @@ function CloseDay({ shop }) {
             {preview.stale && (
                 <div className="mt-6">
                     <Alert>
-                        This book is from {formatBusinessDate(preview.businessDate)} and was never closed.
+                        {formatBusinessDate(preview.businessDate)} was never closed.
                         Closing it now closes that day.
                     </Alert>
                 </div>

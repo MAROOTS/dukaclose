@@ -12,7 +12,7 @@ export const IN_CATEGORY = {
     value: 'OTHER_CASH_RECEIVED',
     label: 'Cash received',
     cashOnly: true,
-    hint: 'Cash put into the drawer that is not from a sale, like the owner adding float. Always cash.',
+    hint: 'Cash put into the drawer that is not from a sale, like the owner adding change money. Always cash.',
 }
 
 export const categoryLabel = (value) =>

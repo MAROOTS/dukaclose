@@ -73,7 +73,7 @@ public class StockService {
         // checked under the row lock, so two people recording opening stock at once cannot both pass
         if (type == MovementType.OPENING && movements.existsByShopIdAndItemId(shopId, itemId)) {
             throw ApiException.conflict("OPENING_ALREADY_SET",
-                    "Opening stock was already recorded for this item. Use a receipt or an adjustment instead.");
+                    "Starting stock was already recorded for this item. Record a new delivery, or correct the stock instead.");
         }
 
         BigDecimal paid = BigDecimal.valueOf(req.totalCostMinor());
@@ -229,7 +229,7 @@ public class StockService {
 
     private ApiException insufficient(BigDecimal onHand) {
         return ApiException.conflict("INSUFFICIENT_STOCK",
-                "Only " + onHand.stripTrailingZeros().toPlainString() + " on hand");
+                "There is only " + onHand.stripTrailingZeros().toPlainString() + " in stock.");
     }
 
     private String cleanNote(String note) {
