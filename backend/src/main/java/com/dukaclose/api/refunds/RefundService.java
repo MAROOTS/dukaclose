@@ -72,7 +72,7 @@ public class RefundService {
         // Lock order is the same as everywhere else: the day, then the sale, then the debt, then the stock rows
         ShopDay today = days.findLockedForShare(shopId, DayStatus.OPEN)
                 .orElseThrow(() -> ApiException.conflict("NO_OPEN_DAY",
-                        "Open today’s book first. A refund is recorded on today’s book."));
+                        "Open the day first. A refund is recorded today."));
         Sale sale = sales.findForUpdate(saleId, shopId)
                 .orElseThrow(() -> ApiException.notFound("SALE_NOT_FOUND", "No such sale"));
 

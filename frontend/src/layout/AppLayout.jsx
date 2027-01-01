@@ -8,6 +8,7 @@ import { initials } from '../lib/names'
 import Alert from '../ui/Alert'
 import { SelectField } from '../ui/Field'
 import Logo from '../ui/Logo'
+import Help from './Help'
 import { navFor } from './nav'
 
 function ShopSwitcher() {
@@ -100,6 +101,9 @@ export default function AppLayout() {
                             <div className="text-sm text-ink-soft">{role}</div>
                         </div>
                     </div>
+                    {!consoleOnly && (
+                        <Help className="mt-3 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium text-forest-700 transition-colors hover:bg-forest-50" />
+                    )}
                     <NavLink to="/account/password" className={sideLink}>
                         <KeyRound className="h-4.5 w-4.5" aria-hidden="true" />
                         Change password
@@ -121,6 +125,9 @@ export default function AppLayout() {
                     <div className="min-w-0 flex-1">
                         {!consoleOnly && <ShopSwitcher />}
                     </div>
+                    {!consoleOnly && (
+                        <Help className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-forest-700 hover:bg-forest-50" />
+                    )}
                     {/* without the bottom bar there is no More page to hold these */}
                     {!showBottomNav && (
                         <>

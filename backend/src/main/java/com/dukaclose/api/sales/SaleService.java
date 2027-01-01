@@ -74,7 +74,7 @@ public class SaleService {
 
         // Shared lock: a day that is closing waits for sales in flight, and sales wait for the close
         ShopDay day = days.findLockedForShare(shopId, DayStatus.OPEN)
-                .orElseThrow(() -> ApiException.conflict("NO_OPEN_DAY", "Open today’s book before recording sales."));
+                .orElseThrow(() -> ApiException.conflict("NO_OPEN_DAY", "Open the day before recording sales."));
 
         DeniInfo deni = checkShape(request);
 

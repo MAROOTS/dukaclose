@@ -58,7 +58,7 @@ public class DebtPaymentService {
 
         // Shared lock on the day, like a sale: a closing day waits for payments in flight
         ShopDay day = days.findLockedForShare(shopId, DayStatus.OPEN)
-                .orElseThrow(() -> ApiException.conflict("NO_OPEN_DAY", "Open today’s book before collecting deni."));
+                .orElseThrow(() -> ApiException.conflict("NO_OPEN_DAY", "Open the day before collecting deni."));
 
         Customer customer = customers.findByIdAndBusinessId(request.customerId(), shop.getBusinessId())
                 .orElseThrow(() -> ApiException.notFound("CUSTOMER_NOT_FOUND", "No such customer"));
