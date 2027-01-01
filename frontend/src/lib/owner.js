@@ -81,7 +81,9 @@ export function auditTitle(e) {
         case 'DAY_OPENED': return `Day opened for ${formatShortDate(d.businessDate)}`
         case 'CASH_COUNTED': return 'Drawer counted'
         case 'DAY_CLOSED': return `Day closed for ${formatShortDate(d.businessDate)}`
-        case 'PRICE_CHANGED': return `Price of ${a.item ?? b.item}: ${limit(b.priceMinor)} to ${limit(a.priceMinor)}`
+        case 'PRICE_CHANGED': return b.priceMinor === a.priceMinor
+            ? `Lowest price of ${a.item ?? b.item}: ${limit(b.lowestPriceMinor)} to ${limit(a.lowestPriceMinor)}`
+            : `Price of ${a.item ?? b.item}: ${limit(b.priceMinor)} to ${limit(a.priceMinor)}`
         case 'REORDER_LEVEL_CHANGED': return `Low-stock level of ${a.item ?? b.item}: ${num(b.reorderLevel)} to ${num(a.reorderLevel)}`
         case 'CREDIT_LIMIT_CHANGED': return `Credit limit of ${a.customer ?? b.customer}: ${limit(b.creditLimitMinor)} to ${limit(a.creditLimitMinor)}`
         case 'ITEM_CREATED': return `Item added: ${a.name}`
@@ -112,6 +114,11 @@ export function auditDetail(e) {
             const q = Number(d.quantity)
             const sign = q > 0 ? '+' : '−'
             return `${sign}${Math.abs(q)}${d.reason ? `, ${reasonLabel(d.reason)}` : ''}`
+        }
+        case 'PRICE_CHANGED': {
+            const was = d.before?.lowestPriceMinor ?? null
+            const now = d.after?.lowestPriceMinor ?? null
+            return d.before?.priceMinor !== d.after?.priceMinor && was !== now ? `Lowest price: ${limit(was)} to ${limit(now)}` : null
         }
         case 'CASH_COUNTED': return `Expected ${formatKsh(d.expectedMinor)}`
         case 'DAY_CLOSED': {

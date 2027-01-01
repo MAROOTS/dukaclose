@@ -55,7 +55,7 @@ class DayAndReportsIsolationTest extends AbstractReportsApiTest {
         stockService.receive(outsider.getId(), outsiderShop.getId(), unga.getId(),
                 new StockInRequest(UUID.randomUUID(), new BigDecimal("10"), null, 10000L, null));
         inventoryService.update(outsider.getId(), outsiderShop.getId(), unga.getId(),
-                new UpdateShopItemRequest(15000L, BigDecimal.ZERO));
+                new UpdateShopItemRequest(15000L, null, BigDecimal.ZERO));
         String theirShop = "/api/v1/shops/" + outsiderShop.getId();
         doPost(neighbour, theirShop + "/days", "{\"openingFloatMinor\":0}").andExpect(status().isCreated());
         String theirs = doPostWithKey(neighbour, theirShop + "/sales", UUID.randomUUID().toString(), """
@@ -88,7 +88,7 @@ class DayAndReportsIsolationTest extends AbstractReportsApiTest {
                         "{\"lines\":[%s]}".formatted(refundLine(ourSaleLine, "1", "RESTOCK")), true),
                 new Call("POST+KEY", s + "/sales/" + ourSale + "/refunds", refundBody, true)));
         for (String report : List.of("/dashboard", "/dashboard?period=month", "/close-board", "/deni-ageing",
-                "/low-stock", "/sales", "/money-movements", "/debt-payments", "/refunds", "/write-offs",
+                "/low-stock", "/sales", "/discounts", "/money-movements", "/debt-payments", "/refunds", "/write-offs",
                 "/stock-adjustments", "/audit-events")) {
             calls.add(new Call("GET", b + report, null, true));
         }
@@ -185,7 +185,7 @@ class DayAndReportsIsolationTest extends AbstractReportsApiTest {
     @Test
     void anOwnerCannotReachIntoAnotherBusinessThroughTheirOwn() throws Exception {
         // a shop filter naming their shop
-        for (String report : List.of("/dashboard", "/low-stock", "/sales", "/money-movements", "/debt-payments",
+        for (String report : List.of("/dashboard", "/low-stock", "/sales", "/discounts", "/money-movements", "/debt-payments",
                 "/refunds", "/write-offs", "/stock-adjustments", "/audit-events")) {
             report(ownerSession, report + "?shopId=" + outsiderShop.getId()).andExpect(status().isForbidden());
         }

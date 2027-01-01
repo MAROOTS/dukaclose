@@ -30,6 +30,16 @@ public class DrillDownController {
         return service.sales(me.userId(), businessId, shopId, from, to, status, page, size);
     }
 
+    @GetMapping("/discounts")
+    public ReportPage<DiscountRow> discounts(@AuthenticationPrincipal AppUserDetails me, @PathVariable UUID businessId,
+                                             @RequestParam(required = false) UUID shopId,
+                                             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                             @RequestParam(defaultValue = "0") int page,
+                                             @RequestParam(defaultValue = "20") int size) {
+        return service.discounts(me.userId(), businessId, shopId, from, to, page, size);
+    }
+
     @GetMapping("/money-movements")
     public ReportPage<MoneyRow> money(@AuthenticationPrincipal AppUserDetails me, @PathVariable UUID businessId,
                                       @RequestParam(required = false) UUID shopId,

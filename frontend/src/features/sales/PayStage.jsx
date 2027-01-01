@@ -1,7 +1,7 @@
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import { formatKsh, parseKshToMinor } from '../../lib/money'
-import { SALE_METHODS, qtyToText } from '../../lib/sales'
-import { UNITS } from '../../lib/units'
+import { SALE_METHODS, lineTotalMinor, qtyToText } from '../../lib/sales'
+import { UNITS, formatQty } from '../../lib/units'
 import Alert from '../../ui/Alert'
 import Button from '../../ui/Button'
 import Field from '../../ui/Field'
@@ -62,8 +62,33 @@ function QuantityControl({ line, onChange }) {
     )
 }
 
+/** Only for items the owner lets customers bargain on. The price typed here is for the whole line. */
+function AgreedPrice({ line, onChange }) {
+    const { row, qty, agreed } = line
+    const one = qty === 1
+    if (agreed === undefined || agreed === null) {
+        return (
+            <button type="button" onClick={() => onChange('')}
+                    className="-ml-3 mt-1 h-11 rounded-lg px-3 text-sm font-medium text-forest-700 hover:bg-forest-50">
+                Change price
+            </button>
+        )
+    }
+    return (
+        <div className="mt-4 max-w-xs">
+            <Field id={`agreed-${line.itemId}`} label={one || qty === null ? 'Agreed price (KSh)' : `Agreed price for all ${formatQty(qty, row.unit)} (KSh)`}
+                   inputMode="decimal" autoFocus value={agreed} onChange={(e) => onChange(e.target.value)}
+                   hint={qty === null ? undefined : `Lowest ${formatKsh(lineTotalMinor(qty, row.lowestPriceMinor))}. Normal ${formatKsh(lineTotalMinor(qty, row.priceMinor))}.`} />
+            <button type="button" onClick={() => onChange(null)}
+                    className="-ml-3 mt-1 h-11 rounded-lg px-3 text-sm font-medium text-forest-700 hover:bg-forest-50">
+                Use the normal price
+            </button>
+        </div>
+    )
+}
+
 export default function PayStage({
-    lines, total, payment, received, onReceived, onQty, onRemove,
+    lines, total, payment, received, onReceived, onQty, onAgreed, onRemove,
     canConfirm, submitting, onConfirm, error, blocked, deniSection, deniMissing,
 }) {
     const cash = payment.amounts.CASH
@@ -89,10 +114,16 @@ export default function PayStage({
                         </div>
                         <div className="mt-3 flex items-start justify-between gap-3">
                             <QuantityControl line={line} onChange={(text) => onQty(line.itemId, text)} />
-                            <p className="pt-2 font-medium tabular-nums">
+                            <p className={`shrink-0 whitespace-nowrap text-right font-medium tabular-nums ${line.agreedMinor === null ? 'pt-2' : ''}`}>
+                                {line.agreedMinor !== null && (
+                                    <s className="block text-sm font-normal text-ink-soft"><span className="sr-only">Normal price </span>{formatKsh(line.normalMinor)}</s>
+                                )}
                                 {line.totalMinor === null ? '—' : formatKsh(line.totalMinor)}
                             </p>
                         </div>
+                        {line.row.lowestPriceMinor !== null && line.row.priceMinor !== null && (
+                            <AgreedPrice line={line} onChange={(text) => onAgreed(line.itemId, text)} />
+                        )}
                         {line.problem && <p role="alert" className="mt-2 text-sm text-ledger">{line.problem}</p>}
                     </li>
                 ))}
@@ -109,7 +140,7 @@ export default function PayStage({
                     <PaymentChoice methods={SALE_METHODS} payment={payment} hints={HINTS} label="How was it paid?" idPrefix="pay" />
                 </div>
                 {total === null && (
-                    <p role="status" className="mt-3 text-sm font-medium text-ledger">Fix the quantities above first.</p>
+                    <p role="status" className="mt-3 text-sm font-medium text-ledger">Fix what is marked in red above first.</p>
                 )}
 
                 {payment.amounts.DENI > 0 && deniSection}

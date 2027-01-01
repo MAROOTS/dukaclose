@@ -94,7 +94,7 @@ public abstract class AbstractConcurrencyTest {
         stockService.receive(owner.getId(), shop.getId(), item.getId(),
                 new StockInRequest(UUID.randomUUID(), new BigDecimal(stock), null, totalCostMinor, null));
         inventoryService.update(owner.getId(), shop.getId(), item.getId(),
-                new UpdateShopItemRequest(priceMinor, BigDecimal.ZERO));
+                new UpdateShopItemRequest(priceMinor, null, BigDecimal.ZERO));
         if (openDay) {
             dayService.open(cashier.getId(), shop.getId(), new OpenDayRequest(0L));
         }
@@ -103,7 +103,7 @@ public abstract class AbstractConcurrencyTest {
 
     protected CreateSaleRequest cashSale(World w, String quantity, long amountMinor) {
         return new CreateSaleRequest(
-                List.of(new CreateSaleRequest.LineRequest(w.itemId(), new BigDecimal(quantity))),
+                List.of(new CreateSaleRequest.LineRequest(w.itemId(), new BigDecimal(quantity), null)),
                 List.of(new CreateSaleRequest.AllocationRequest(PaymentMethod.CASH, amountMinor)), null, null);
     }
 

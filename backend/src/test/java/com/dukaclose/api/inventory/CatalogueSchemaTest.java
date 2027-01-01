@@ -48,7 +48,7 @@ class CatalogueSchemaTest {
         Item itemB = items.save(new Item(b.getId(), "Flour", Unit.KG, null, null));
 
         assertThatThrownBy(() -> inventory.saveAndFlush(
-                new ShopInventory(shopA.getId(), a.getId(), itemB.getId(), 10000L)))
+                new ShopInventory(shopA.getId(), a.getId(), itemB.getId(), 10000L, null)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -61,7 +61,7 @@ class CatalogueSchemaTest {
 
         // business_id says B, but the shop belongs to A
         assertThatThrownBy(() -> inventory.saveAndFlush(
-                new ShopInventory(shopA.getId(), b.getId(), itemB.getId(), 10000L)))
+                new ShopInventory(shopA.getId(), b.getId(), itemB.getId(), 10000L, null)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -70,10 +70,10 @@ class CatalogueSchemaTest {
         Business a = businesses.save(new Business("A"));
         Shop shop = shops.save(new Shop(a.getId(), "Main"));
         Item item = items.save(new Item(a.getId(), "Rice", Unit.KG, null, null));
-        inventory.saveAndFlush(new ShopInventory(shop.getId(), a.getId(), item.getId(), 15000L));
+        inventory.saveAndFlush(new ShopInventory(shop.getId(), a.getId(), item.getId(), 15000L, null));
 
         assertThatThrownBy(() -> inventory.saveAndFlush(
-                new ShopInventory(shop.getId(), a.getId(), item.getId(), 16000L)))
+                new ShopInventory(shop.getId(), a.getId(), item.getId(), 16000L, null)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

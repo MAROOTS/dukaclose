@@ -12,8 +12,9 @@ public record SaleResponse(UUID id, long receiptNo, UUID shopId, LocalDate busin
                            long totalMinor, UUID cashierId, String cashierName, Instant createdAt,
                            List<Line> lines, List<Allocation> allocations, Deni deni, Reversal reversal) {
 
+    /** normalPriceMinor is null unless the customer bargained. discountMinor is how much less they paid for the line. */
     public record Line(UUID itemId, String name, Unit unit, BigDecimal quantity,
-                       long unitPriceMinor, long lineTotalMinor) {}
+                       long unitPriceMinor, long lineTotalMinor, Long normalPriceMinor, long discountMinor) {}
 
     public record Allocation(PaymentMethod method, long amountMinor) {}
 

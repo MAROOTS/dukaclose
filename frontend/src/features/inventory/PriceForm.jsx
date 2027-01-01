@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import api, { errorMessage } from '../../api/client'
-import { minorToInput, parseKshToMinor } from '../../lib/money'
+import { minorToInput, parseKshToMinor, readLowestPrice } from '../../lib/money'
 import { UNITS, parseQty } from '../../lib/units'
 import Alert from '../../ui/Alert'
 import Button from '../../ui/Button'
 import Field from '../../ui/Field'
 import Notice from '../../ui/Notice'
+import LowestPrice from './LowestPrice'
 
 export default function PriceForm({ shopId, item, onDone }) {
     const unit = UNITS[item.unit]
     const [price, setPrice] = useState(minorToInput(item.priceMinor))
+    const [bargain, setBargain] = useState(item.lowestPriceMinor !== null)
+    const [lowest, setLowest] = useState(minorToInput(item.lowestPriceMinor))
     const [reorder, setReorder] = useState(String(item.reorderLevel))
     const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState('')
@@ -26,6 +29,11 @@ export default function PriceForm({ shopId, item, onDone }) {
             setError('Enter the price as a number, like 190 or 190.50.')
             return
         }
+        const lowestPrice = readLowestPrice(bargain, lowest, priceMinor)
+        if (lowestPrice.error) {
+            setError(lowestPrice.error)
+            return
+        }
         const reorderLevel = parseQty(reorder, unit.decimals, { allowZero: true })
         if (reorderLevel === null) {
             setError(`Enter the reorder level in ${unit.plural}. Use 0 for no warning.`)
@@ -34,7 +42,7 @@ export default function PriceForm({ shopId, item, onDone }) {
 
         setSubmitting(true)
         try {
-            await api.put(`/shops/${shopId}/inventory/${item.itemId}`, { priceMinor, reorderLevel })
+            await api.put(`/shops/${shopId}/inventory/${item.itemId}`, { priceMinor, lowestPriceMinor: lowestPrice.minor, reorderLevel })
             setDone('Saved.')
             await onDone()
         } catch (err) {
@@ -54,6 +62,7 @@ export default function PriceForm({ shopId, item, onDone }) {
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
             />
+            <LowestPrice id="lowest-price" unitName={unit.one} on={bargain} onToggle={setBargain} value={lowest} onChange={setLowest} />
             <Field
                 id="reorder"
                 label={`Warn me when stock falls to (${unit.short})`}

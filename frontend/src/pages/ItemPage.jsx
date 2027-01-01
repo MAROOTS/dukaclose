@@ -81,6 +81,9 @@ export default function ItemPage() {
                 </Stat>
                 <Stat label="Price">
                     {item.priceMinor === null ? 'Not set' : `${formatKsh(item.priceMinor)}`}
+                    {item.lowestPriceMinor !== null && (
+                        <span className="mt-1 block font-sans text-sm font-normal text-ink-soft">Lowest {formatKsh(item.lowestPriceMinor)}</span>
+                    )}
                 </Stat>
                 {canManage && (
                     <Stat label="Costs you, on average">{noCostYet ? '—' : formatKsh(item.averageCostMinor)}</Stat>

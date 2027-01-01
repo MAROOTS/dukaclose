@@ -45,14 +45,14 @@ public class DashboardService {
         long salesCount, sales, cash, pochi, till, deni;
         long refundsCount, refunds;
         long collCash, collPochi, collTill;
-        long operatingExpenses, soldCost, restockedCost, writeOffs, shrinkage;
+        long operatingExpenses, soldCost, restockedCost, writeOffs, shrinkage, discounts;
 
         void add(Cell o) {
             salesCount += o.salesCount; sales += o.sales; cash += o.cash; pochi += o.pochi; till += o.till; deni += o.deni;
             refundsCount += o.refundsCount; refunds += o.refunds;
             collCash += o.collCash; collPochi += o.collPochi; collTill += o.collTill;
             operatingExpenses += o.operatingExpenses; soldCost += o.soldCost; restockedCost += o.restockedCost;
-            writeOffs += o.writeOffs; shrinkage += o.shrinkage;
+            writeOffs += o.writeOffs; shrinkage += o.shrinkage; discounts += o.discounts;
         }
     }
 
@@ -222,13 +222,15 @@ public class DashboardService {
             cell(cells, rs.getObject(1, UUID.class), rs.getObject(2, LocalDate.class)).operatingExpenses = rs.getLong(3);
         }, expenseArgs);
 
-        // what the goods cost
+        // what the goods cost, and what bargaining took off their normal prices
         jdbc.query("""
-                SELECT sd.shop_id, sd.business_date, COALESCE(SUM(l.line_cost_minor), 0)
+                SELECT sd.shop_id, sd.business_date, COALESCE(SUM(l.line_cost_minor), 0), COALESCE(SUM(l.discount_minor), 0)
                   FROM sale_lines l JOIN sales s ON s.id = l.sale_id JOIN shop_days sd ON sd.id = s.shop_day_id
                  WHERE s.status = 'COMPLETED' AND sd.shop_id IN (%s) AND sd.business_date BETWEEN ? AND ?
                  GROUP BY sd.shop_id, sd.business_date""".formatted(in), rs -> {
-            cell(cells, rs.getObject(1, UUID.class), rs.getObject(2, LocalDate.class)).soldCost = rs.getLong(3);
+            Cell c = cell(cells, rs.getObject(1, UUID.class), rs.getObject(2, LocalDate.class));
+            c.soldCost = rs.getLong(3);
+            c.discounts = rs.getLong(4);
         }, args);
 
         // goods that came back onto the shelf give their cost back, on the refund's day
@@ -291,6 +293,6 @@ public class DashboardService {
                 c.refundsCount, c.refunds, net,
                 c.collCash + c.collPochi + c.collTill, c.collCash, c.collPochi, c.collTill,
                 c.operatingExpenses, cogs, gross, gross - c.operatingExpenses,
-                c.writeOffs, c.shrinkage);
+                c.writeOffs, c.shrinkage, c.discounts);
     }
 }

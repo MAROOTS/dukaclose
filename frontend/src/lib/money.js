@@ -25,6 +25,16 @@ export function parseKshToMinor(text, maxMinor = 1_000_000_000) {
     return minor <= maxMinor ? minor : null
 }
 
+/** What was typed in the bargaining box: { minor } (null for a fixed price), or { error } saying what to fix. */
+export function readLowestPrice(on, text, priceMinor) {
+    if (!on) return { minor: null }
+    if (priceMinor === null) return { error: 'Enter the selling price first, then the lowest price.' }
+    const minor = parseKshToMinor(text)
+    if (!minor) return { error: 'Enter the lowest price as a number, like 2500. Untick bargaining if the price is fixed.' }
+    if (minor >= priceMinor) return { error: 'The lowest price must be below the selling price.' }
+    return { minor }
+}
+
 /** Cents -> text for an input box: 19000 -> "190", 19050 -> "190.50" */
 export function minorToInput(minor) {
     if (minor === null || minor === undefined) return ''

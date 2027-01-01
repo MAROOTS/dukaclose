@@ -112,7 +112,7 @@ public abstract class AbstractDayApiTest extends AbstractApiTest {
     }
 
     protected void price(Item item, long priceMinor, BigDecimal reorderLevel) {
-        inventoryService.update(owner.getId(), shop.getId(), item.getId(), new UpdateShopItemRequest(priceMinor, reorderLevel));
+        inventoryService.update(owner.getId(), shop.getId(), item.getId(), new UpdateShopItemRequest(priceMinor, null, reorderLevel));
     }
 
     protected BigDecimal onHand(Item item) {

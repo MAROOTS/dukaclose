@@ -8,4 +8,5 @@ public record CreateItemRequest(
         @NotNull Unit unit,
         @Size(max = 40) String packName,
         @DecimalMin("0.001") @DecimalMax("99999999") BigDecimal packSize,
-        @PositiveOrZero @Max(1_000_000_000L) Long initialPriceMinor) {}
+        @PositiveOrZero @Max(1_000_000_000L) Long initialPriceMinor,
+        @Positive @Max(1_000_000_000L) Long lowestPriceMinor) {}

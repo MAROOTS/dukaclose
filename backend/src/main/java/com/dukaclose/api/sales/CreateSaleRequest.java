@@ -13,10 +13,14 @@ public record CreateSaleRequest(
         @Valid CustomerRequest customer,
         LocalDate dueDate) {
 
-    /** Note what is missing: there is no price. The server decides it. */
+    /**
+     * Note what is missing: there is no price. The server knows it. agreedTotalMinor is only for a bargain: what the
+     * customer pays for this whole line. The server refuses it on a fixed price, or outside the owner's limits.
+     */
     public record LineRequest(
             @NotNull UUID itemId,
-            @NotNull @DecimalMin(value = "0", inclusive = false) @DecimalMax("99999999") BigDecimal quantity) {}
+            @NotNull @DecimalMin(value = "0", inclusive = false) @DecimalMax("99999999") BigDecimal quantity,
+            @Positive @Max(10_000_000_000L) Long agreedTotalMinor) {}
 
     public record AllocationRequest(
             @NotNull PaymentMethod method,

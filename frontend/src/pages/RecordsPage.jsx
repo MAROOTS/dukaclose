@@ -21,6 +21,10 @@ const KINDS = {
         title: 'Sales', path: 'sales', summaryLabel: 'Sales total',
         hint: 'Sales that stand. Reversed sales are struck through and not counted.',
     },
+    discounts: {
+        title: 'Discounts given', path: 'discounts', summaryLabel: 'Discounts',
+        hint: 'Items sold below their normal price after bargaining. Reversed sales are struck through and not counted.',
+    },
     expenses: {
         title: 'Expenses', path: 'money-movements', extra: { expensesOnly: true }, summaryLabel: 'Expenses',
         hint: 'Transport, lunch and other expenses. Stock purchases and cash taken out of the drawer are not expenses.',
@@ -51,6 +55,14 @@ function Row({ kind, item: x, open, firstShop }) {
                             lines={[`${x.shopName}, ${formatDateTime(x.createdAt)}`, `${x.cashierName}. ${x.payments.map((p) => methodLabel(p.method)).join(', ')}`]}
                             amount={formatKsh(x.totalMinor)} struck={x.status === 'REVERSED'} badge={x.status === 'REVERSED' ? 'Reversed' : null}
                             onClick={() => open(x.shopId, `/sales/${x.id}`)} />
+            )
+        case 'discounts':
+            return (
+                <RecordLine title={x.itemName}
+                            lines={[`${formatQty(x.quantity, x.unit)} for ${formatKsh(x.agreedTotalMinor)}, normally ${formatKsh(x.normalTotalMinor)}`,
+                                `Sold by ${x.cashierName}. Receipt ${formatReceiptNo(x.receiptNo)}`, `${x.shopName}, ${formatDateTime(x.createdAt)}`]}
+                            amount={formatKsh(x.discountMinor)} struck={x.reversed} badge={x.reversed ? 'Reversed' : null}
+                            onClick={() => open(x.shopId, `/sales/${x.saleId}`)} />
             )
         case 'expenses':
             return (

@@ -33,6 +33,12 @@ export default function Receipt({ sale, shopName }) {
                         <div className="min-w-0">
                             <p className="font-medium">{l.name}</p>
                             <p className="text-sm text-ink-soft">{formatQty(l.quantity, l.unit)} × {formatKsh(l.unitPriceMinor)}</p>
+                            {/* for the shop's own eyes: not printed, and not in the text a customer is sent */}
+                            {l.discountMinor > 0 && (
+                                <p className="no-print text-sm text-ink-soft">
+                                    Bargained: {formatKsh(l.discountMinor)} less than the normal {formatKsh(l.lineTotalMinor + l.discountMinor)}
+                                </p>
+                            )}
                         </div>
                         <p className="shrink-0 tabular-nums">{formatKsh(l.lineTotalMinor)}</p>
                     </li>

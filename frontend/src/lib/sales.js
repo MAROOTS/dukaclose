@@ -1,5 +1,5 @@
 import { formatDateTime, formatShortDate } from './dates'
-import { formatKsh } from './money'
+import { formatKsh, parseKshToMinor } from './money'
 import { formatQty, parseQty, UNITS } from './units'
 
 export const METHODS = [
@@ -16,6 +16,8 @@ export const methodLabel = (method) => LABELS[method] ?? method
 
 export const formatReceiptNo = (n) => `#${String(n).padStart(4, '0')}`
 
+const MAX_LINE_MINOR = 10_000_000_000
+
 /** Number -> tidy text, avoiding float noise like 2.3000000000000003 */
 export const qtyToText = (n) => String(Number(Number(n).toFixed(3)))
 
@@ -28,6 +30,18 @@ export function lineTotalMinor(quantity, priceMinor) {
     return Math.round((thousandths * priceMinor) / 1000)
 }
 
+/** What was typed as the agreed price for a line, or nothing when the line sells at its normal price. */
+function readAgreed(line, row, qty, normalMinor) {
+    const typed = line.agreed?.trim()
+    if (!typed || row.lowestPriceMinor === null) return {}
+    const agreed = parseKshToMinor(typed, MAX_LINE_MINOR)
+    const lowest = lineTotalMinor(qty, row.lowestPriceMinor)
+    if (!agreed) return { problem: 'Enter the agreed price as a number, like 2500.' }
+    if (agreed > normalMinor) return { problem: `That is more than the normal price, ${formatKsh(normalMinor)}.` }
+    if (agreed < lowest) return { problem: `The lowest you can accept is ${formatKsh(lowest)}.` }
+    return agreed === normalMinor ? {} : { agreedMinor: agreed }
+}
+
 /** Cart lines + current stock rows -> lines with parsed quantity, a problem message, and a line total. */
 export function describeLines(lines, byId) {
     return lines.map((line) => {
@@ -38,12 +52,16 @@ export function describeLines(lines, byId) {
         if (qty === null) problem = decimals === 0 ? 'Enter a whole number.' : 'Enter a quantity, like 0.5.'
         else if (row.priceMinor === null) problem = 'This item has no price yet. Ask the owner.'
         else if (qty > Number(row.onHand)) problem = `Only ${formatQty(row.onHand, row.unit)} left.`
+        const normalMinor = problem === null ? lineTotalMinor(qty, row.priceMinor) : null
+        const { agreedMinor = null, problem: priceProblem = null } = problem === null ? readAgreed(line, row, qty, normalMinor) : {}
         return {
             ...line,
             row,
             qty,
-            problem,
-            totalMinor: problem === null ? lineTotalMinor(qty, row.priceMinor) : null,
+            problem: problem ?? priceProblem,
+            normalMinor,
+            agreedMinor,
+            totalMinor: priceProblem === null ? agreedMinor ?? normalMinor : null,
         }
     })
 }
