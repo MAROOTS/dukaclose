@@ -50,7 +50,7 @@ public class MoneyService {
         if (replay.isPresent()) return replay.get();
 
         ShopDay day = days.findLockedForShare(shopId, DayStatus.OPEN)
-                .orElseThrow(() -> ApiException.conflict("NO_OPEN_DAY", "Open today’s book before recording money."));
+                .orElseThrow(() -> ApiException.conflict("NO_OPEN_DAY", "Open the day before recording money."));
 
         MoneyCategory category = request.category();
         if (category.cashOnly() && request.method() != MoneyMethod.CASH) {

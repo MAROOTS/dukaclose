@@ -215,7 +215,7 @@ class StockApiTest extends AbstractApiTest {
         doPost(owner, url(a2, rice, "adjustments"), adjust("-3", "DAMAGED"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("NO_OPEN_DAY"))
-                .andExpect(jsonPath("$.message").value("Open today’s book before adjusting stock."));
+                .andExpect(jsonPath("$.message").value("Open the day before correcting stock."));
         doPost(owner, url(a2, rice, "adjustments"), adjust("1", "FOUND"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NO_OPEN_DAY"));
 
