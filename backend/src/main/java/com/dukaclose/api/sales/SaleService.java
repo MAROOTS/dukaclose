@@ -6,6 +6,7 @@ import com.dukaclose.api.auth.UserRepository;
 import com.dukaclose.api.business.AccessService;
 import com.dukaclose.api.business.Shop;
 import com.dukaclose.api.common.ApiException;
+import com.dukaclose.api.common.Money;
 import com.dukaclose.api.common.PhoneNumbers;
 import com.dukaclose.api.common.RecordStatus;
 import com.dukaclose.api.day.BusinessClock;
@@ -59,7 +60,8 @@ public class SaleService {
 
     /** A line that passed every check, with everything needed to write it. */
     private record Priced(Item item, ShopInventory stock, BigDecimal quantity, long unitPrice,
-                          BigDecimal unitCost, long lineTotal, long lineCost, BigDecimal newOnHand) {}
+                          BigDecimal unitCost, long lineTotal, long lineCost, Long listPrice, long discount,
+                          BigDecimal newOnHand) {}
 
     // ------------------------------------------------------------------ create
 
@@ -117,14 +119,20 @@ public class SaleService {
                         + plain(row.getOnHand()) + " " + unitWord(item.getUnit()) + " left.");
             }
 
-            long lineTotal = cents(quantity.multiply(BigDecimal.valueOf(row.getPriceMinor())));
+            long normalTotal = cents(quantity.multiply(BigDecimal.valueOf(row.getPriceMinor())));
+            long lineTotal = agreedTotal(line, item, row, quantity, normalTotal);
+            boolean bargained = lineTotal < normalTotal;
             long lineCost = cents(quantity.multiply(row.getAverageCost()));
             if (lineTotal > MAX_TOTAL_MINOR) {
                 throw ApiException.badRequest("SALE_TOO_LARGE", "That sale is too large to record.");
             }
             total += lineTotal;
-            priced.add(new Priced(item, row, quantity, row.getPriceMinor(), row.getAverageCost(),
-                    lineTotal, lineCost, row.getOnHand().subtract(quantity)));
+            // rounded down, so refunding a bargained line piece by piece can never give back more than was paid
+            long unitPrice = !bargained ? row.getPriceMinor()
+                    : BigDecimal.valueOf(lineTotal).divide(quantity, 0, RoundingMode.DOWN).longValueExact();
+            priced.add(new Priced(item, row, quantity, unitPrice, row.getAverageCost(), lineTotal, lineCost,
+                    bargained ? row.getPriceMinor() : null, normalTotal - lineTotal,
+                    row.getOnHand().subtract(quantity)));
         }
         if (total > MAX_TOTAL_MINOR) {
             throw ApiException.badRequest("SALE_TOO_LARGE", "That sale is too large to record.");
@@ -151,7 +159,8 @@ public class SaleService {
         int lineNo = 0;
         for (Priced p : priced) {
             saleLines.save(new SaleLine(sale.getId(), shopId, shop.getBusinessId(), p.item().getId(), ++lineNo,
-                    p.quantity(), p.unitPrice(), p.unitCost(), p.lineTotal(), p.lineCost()));
+                    p.quantity(), p.unitPrice(), p.unitCost(), p.lineTotal(), p.lineCost(),
+                    p.listPrice(), p.discount()));
             p.stock().applySale(p.newOnHand());
             movements.save(StockMovement.forSale(shop.getBusinessId(), shopId, day.getId(), p.item().getId(),
                     MovementType.SALE, p.quantity().negate(), p.newOnHand(), p.unitCost(), sale.getId(), userId));
@@ -188,6 +197,27 @@ public class SaleService {
             }
             return new SaleResult(one(existing), true);
         });
+    }
+
+    /** What the customer pays for the line: the normal total, or what was agreed if the owner allows that much. */
+    private static long agreedTotal(CreateSaleRequest.LineRequest line, Item item, ShopInventory row,
+                                    BigDecimal quantity, long normalTotal) {
+        Long agreed = line.agreedTotalMinor();
+        if (agreed == null || agreed == normalTotal) return normalTotal;
+        if (row.getLowestPriceMinor() == null) {
+            throw ApiException.conflict("PRICE_NOT_ALLOWED",
+                    item.getName() + " has a fixed price. Only the owner can allow bargaining on it.");
+        }
+        if (agreed > normalTotal) {
+            throw ApiException.conflict("PRICE_NOT_ALLOWED", item.getName() + ": the agreed price is more than the normal "
+                    + Money.ksh(normalTotal) + ".");
+        }
+        long lowestTotal = cents(quantity.multiply(BigDecimal.valueOf(row.getLowestPriceMinor())));
+        if (agreed < lowestTotal) {
+            throw ApiException.conflict("PRICE_NOT_ALLOWED", item.getName() + ": the lowest the owner accepts is "
+                    + Money.ksh(lowestTotal) + ".");
+        }
+        return agreed;
     }
 
     private DeniInfo checkShape(CreateSaleRequest request) {
@@ -288,7 +318,8 @@ public class SaleService {
                     .map(l -> {
                         Item item = itemMap.get(l.getItemId());
                         return new SaleResponse.Line(l.getItemId(), item.getName(), item.getUnit(),
-                                l.getQuantity(), l.getUnitPriceMinor(), l.getLineTotalMinor());
+                                l.getQuantity(), l.getUnitPriceMinor(), l.getLineTotalMinor(),
+                                l.getListPriceMinor(), l.getDiscountMinor());
                     }).toList();
             List<SaleResponse.Allocation> payments = paymentsBySale.getOrDefault(sale.getId(), List.of()).stream()
                     .sorted(Comparator.comparing(SaleAllocation::getMethod))
@@ -326,7 +357,8 @@ public class SaleService {
     private static String fingerprint(CreateSaleRequest request) {
         String lines = request.lines().stream()
                 .sorted(Comparator.comparing(CreateSaleRequest.LineRequest::itemId))
-                .map(l -> l.itemId() + ":" + l.quantity().stripTrailingZeros().toPlainString())
+                .map(l -> l.itemId() + ":" + l.quantity().stripTrailingZeros().toPlainString()
+                        + (l.agreedTotalMinor() == null ? "" : ":" + l.agreedTotalMinor()))
                 .collect(Collectors.joining(","));
         String payments = request.allocations().stream()
                 .sorted(Comparator.comparing(a -> a.method().name()))

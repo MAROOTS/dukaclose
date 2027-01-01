@@ -17,6 +17,11 @@ public final class DrillDownRows {
     public record SaleRow(UUID id, UUID shopId, String shopName, long receiptNo, LocalDate businessDate,
                           Instant createdAt, String cashierName, long totalMinor, String status, List<Payment> payments) {}
 
+    /** One bargained line of a sale. normalTotal - agreedTotal = discount. */
+    public record DiscountRow(UUID id, UUID saleId, long receiptNo, UUID shopId, String shopName, LocalDate businessDate,
+                              Instant createdAt, String cashierName, String itemName, Unit unit, BigDecimal quantity,
+                              long normalTotalMinor, long agreedTotalMinor, long discountMinor, boolean reversed) {}
+
     public record MoneyRow(UUID id, UUID shopId, String shopName, LocalDate businessDate, Instant createdAt,
                            String direction, String category, String method, long amountMinor, String note,
                            String createdByName, boolean reversed, boolean operatingExpense) {}

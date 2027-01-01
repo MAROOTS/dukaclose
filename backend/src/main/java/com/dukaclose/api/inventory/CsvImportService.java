@@ -5,6 +5,7 @@ import com.dukaclose.api.audit.ChangeLogService;
 import com.dukaclose.api.business.AccessService;
 import com.dukaclose.api.business.Shop;
 import com.dukaclose.api.common.ApiException;
+import com.dukaclose.api.common.Money;
 import com.dukaclose.api.common.RecordStatus;
 import java.io.IOException;
 import java.io.StringReader;
@@ -36,11 +37,13 @@ public class CsvImportService {
     private static final Pattern THOUSANDS = Pattern.compile("^\\d{1,3}(,\\d{3})+(\\.\\d+)?$");
 
     private static final Set<String> KNOWN = Set.of(
-            "name", "unit", "price", "quantity", "cost_per_unit", "reorder_level", "pack_name", "pack_size");
+            "name", "unit", "price", "lowest_price", "quantity", "cost_per_unit", "reorder_level", "pack_name", "pack_size");
 
     private static final Map<String, String> ALIASES = Map.ofEntries(
             Map.entry("item", "name"), Map.entry("item_name", "name"), Map.entry("product", "name"),
             Map.entry("selling_price", "price"), Map.entry("sell_price", "price"),
+            Map.entry("lowest", "lowest_price"), Map.entry("min_price", "lowest_price"),
+            Map.entry("minimum_price", "lowest_price"),
             Map.entry("qty", "quantity"), Map.entry("stock", "quantity"),
             Map.entry("opening_stock", "quantity"), Map.entry("on_hand", "quantity"),
             Map.entry("cost", "cost_per_unit"), Map.entry("unit_cost", "cost_per_unit"),
@@ -74,7 +77,7 @@ public class CsvImportService {
 
     /** A row that passed every check. */
     private record Row(int line, String name, Unit unit, String packName, BigDecimal packSize,
-                       Long priceMinor, BigDecimal reorderLevel, BigDecimal quantity, Long totalCostMinor,
+                       Long priceMinor, Long lowestPriceMinor, BigDecimal reorderLevel, BigDecimal quantity, Long totalCostMinor,
                        UUID requestId, Item existing, boolean alreadyApplied) {}
 
     private static final class Problems {
@@ -157,21 +160,18 @@ public class CsvImportService {
                         r.requestId(), r.quantity(), null, r.totalCostMinor(), "Imported from CSV"));
             }
 
-            if (r.priceMinor() != null || r.reorderLevel() != null) {
+            if (r.priceMinor() != null || r.lowestPriceMinor() != null || r.reorderLevel() != null) {
                 ShopInventory row = inventory.findForUpdate(shopId, item.getId())
                         .orElseGet(() -> inventory.saveAndFlush(
-                                new ShopInventory(shopId, businessId, item.getId(), null)));
+                                new ShopInventory(shopId, businessId, item.getId(), null, null)));
                 Long oldPrice = row.getPriceMinor();
+                Long oldLowest = row.getLowestPriceMinor();
                 BigDecimal oldReorder = row.getReorderLevel();
                 Long newPrice = r.priceMinor() != null ? r.priceMinor() : oldPrice;
+                Long newLowest = r.lowestPriceMinor() != null ? r.lowestPriceMinor() : oldLowest;
                 BigDecimal newReorder = r.reorderLevel() != null ? r.reorderLevel() : oldReorder;
-                row.update(newPrice, newReorder);
-
-                if (!Objects.equals(oldPrice, newPrice)) {
-                    changeLog.record(businessId, shopId, AuditKind.PRICE_CHANGED, "SHOP_ITEM", item.getId(), userId,
-                            ChangeLogService.map("item", item.getName(), "priceMinor", oldPrice),
-                            ChangeLogService.map("item", item.getName(), "priceMinor", newPrice));
-                }
+                row.update(newPrice, newLowest, newReorder);
+                ShopPrices.logChange(changeLog, businessId, shopId, item, userId, oldPrice, oldLowest, newPrice, newLowest);
                 if (oldReorder.compareTo(newReorder) != 0) {
                     changeLog.record(businessId, shopId, AuditKind.REORDER_LEVEL_CHANGED, "SHOP_ITEM", item.getId(), userId,
                             ChangeLogService.map("item", item.getName(), "reorderLevel", oldReorder),
@@ -224,6 +224,28 @@ public class CsvImportService {
             price = parseMoney(priceText, MAX_PRICE_MINOR);
             if (price == null) {
                 problems.error(line, "Price \"" + priceText + "\" is not a valid amount. Use a number like 190 or 190.50.");
+            }
+        }
+
+        Long lowest = null;
+        String lowestText = raw.get("lowest_price");
+        if (!lowestText.isEmpty()) {
+            lowest = parseMoney(lowestText, MAX_PRICE_MINOR);
+            if (lowest == null) {
+                problems.error(line, "Lowest price \"" + lowestText + "\" is not a valid amount. Use a number like 2500.");
+            }
+        }
+        if (problems.errorCount == before && (price != null || lowest != null)) {
+            // an empty cell keeps what the shop already has, so the two prices must still fit together
+            ShopInventory now = item == null ? null
+                    : inventory.findByShopIdAndItemId(shopId, item.getId()).orElse(null);
+            Long newPrice = price != null || now == null ? price : now.getPriceMinor();
+            Long newLowest = lowest != null || now == null ? lowest : now.getLowestPriceMinor();
+            if (!ShopPrices.valid(newPrice, newLowest)) {
+                problems.error(line, lowest != null
+                        ? "The lowest price must be more than 0 and below the selling price."
+                        : "\"" + item.getName() + "\" has a lowest price of " + Money.ksh(newLowest)
+                                + ", which is not below the new price. Add a lowest_price for it.");
             }
         }
 
@@ -301,7 +323,7 @@ public class CsvImportService {
         }
 
         if (problems.errorCount > before) return null;
-        return new Row(line, name, unit, packName, packSize, price, reorder, quantity, totalCost,
+        return new Row(line, name, unit, packName, packSize, price, lowest, reorder, quantity, totalCost,
                 requestId, item, alreadyApplied);
     }
 

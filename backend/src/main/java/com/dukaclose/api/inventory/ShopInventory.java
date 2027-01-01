@@ -26,6 +26,9 @@ public class ShopInventory extends BaseEntity {
     /** Selling price in cents (KSh 190.00 = 19000). Null means "not priced yet". */
     private Long priceMinor;
 
+    /** The least a customer may bargain this down to, in cents. Null means the price is fixed. */
+    private Long lowestPriceMinor;
+
     @Column(nullable = false, precision = 14, scale = 3)
     private BigDecimal onHand = BigDecimal.ZERO;
 
@@ -36,15 +39,17 @@ public class ShopInventory extends BaseEntity {
     @Column(nullable = false, precision = 14, scale = 3)
     private BigDecimal reorderLevel = BigDecimal.ZERO;
 
-    public ShopInventory(UUID shopId, UUID businessId, UUID itemId, Long priceMinor) {
+    public ShopInventory(UUID shopId, UUID businessId, UUID itemId, Long priceMinor, Long lowestPriceMinor) {
         this.shopId = shopId;
         this.businessId = businessId;
         this.itemId = itemId;
         this.priceMinor = priceMinor;
+        this.lowestPriceMinor = lowestPriceMinor;
     }
 
-    public void update(Long priceMinor, BigDecimal reorderLevel) {
+    public void update(Long priceMinor, Long lowestPriceMinor, BigDecimal reorderLevel) {
         this.priceMinor = priceMinor;
+        this.lowestPriceMinor = lowestPriceMinor;
         this.reorderLevel = reorderLevel;
     }
 

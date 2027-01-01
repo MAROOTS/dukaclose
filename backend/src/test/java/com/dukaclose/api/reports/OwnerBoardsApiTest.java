@@ -201,7 +201,7 @@ class OwnerBoardsApiTest extends AbstractReportsApiTest {
     @Test
     void lowStockListsActiveItemsAtOrBelowTheirReorderLevel() throws Exception {
         Shop limuru = secondShop("Limuru");
-        inventoryService.update(owner.getId(), limuru.getId(), soda.getId(), new UpdateShopItemRequest(5000L, new BigDecimal("20")));
+        inventoryService.update(owner.getId(), limuru.getId(), soda.getId(), new UpdateShopItemRequest(5000L, null, new BigDecimal("20")));
         price(soda, 5000, new BigDecimal("48"));                                         // exactly at the level counts
         price(sugar, 19000, new BigDecimal("10"));                                       // 50 kg: plenty
 
@@ -219,7 +219,7 @@ class OwnerBoardsApiTest extends AbstractReportsApiTest {
         stockService.receive(outsider.getId(), outsiderShop.getId(), unga.getId(),
                 new StockInRequest(UUID.randomUUID(), new BigDecimal("1"), null, 10000L, null));
         inventoryService.update(outsider.getId(), outsiderShop.getId(), unga.getId(),
-                new UpdateShopItemRequest(12000L, new BigDecimal("5")));
+                new UpdateShopItemRequest(12000L, null, new BigDecimal("5")));
 
         report(ownerSession, "/low-stock").andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(2))

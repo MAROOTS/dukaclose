@@ -91,6 +91,30 @@ public class DrillDownService {
                 result.totalPages(), result.summaryMinor(), result.from(), result.to());
     }
 
+    // -------------------------------------------------------------------- discounts
+
+    /** Every line sold below its normal price, and who agreed to it. Reversed sales are listed, not added. */
+    @Transactional(readOnly = true)
+    public ReportPage<DiscountRow> discounts(UUID userId, UUID businessId, UUID shopId, LocalDate from, LocalDate to,
+                                             int page, int size) {
+        Scope s = scope.resolve(userId, businessId, shopId, from, to);
+        Paging p = Paging.of(page, size);
+        String fromSql = " FROM sale_lines l JOIN sales s ON s.id = l.sale_id JOIN shop_days sd ON sd.id = s.shop_day_id"
+                + " JOIN shops sh ON sh.id = s.shop_id JOIN items i ON i.id = l.item_id JOIN users u ON u.id = s.cashier_id"
+                + " WHERE l.discount_minor > 0 AND s.shop_id IN (" + s.in() + ") AND sd.business_date BETWEEN ? AND ?";
+        return page(s, p, "COALESCE(SUM(l.discount_minor) FILTER (WHERE s.status = 'COMPLETED'), 0)",
+                "SELECT l.id, l.sale_id, s.receipt_no, s.shop_id, sh.name AS shop_name, sd.business_date, s.created_at,"
+                        + " u.display_name, i.name AS item_name, i.unit, l.quantity, l.line_total_minor, l.discount_minor,"
+                        + " (s.status = 'REVERSED') AS reversed",
+                fromSql, s.args(), " ORDER BY sd.business_date DESC, s.created_at DESC, s.receipt_no DESC, l.line_no",
+                (rs, i) -> new DiscountRow(rs.getObject("id", UUID.class), rs.getObject("sale_id", UUID.class),
+                        rs.getLong("receipt_no"), rs.getObject("shop_id", UUID.class), rs.getString("shop_name"),
+                        rs.getObject("business_date", LocalDate.class), at(rs, "created_at"), rs.getString("display_name"),
+                        rs.getString("item_name"), Unit.valueOf(rs.getString("unit")), rs.getBigDecimal("quantity"),
+                        rs.getLong("line_total_minor") + rs.getLong("discount_minor"), rs.getLong("line_total_minor"),
+                        rs.getLong("discount_minor"), rs.getBoolean("reversed")));
+    }
+
     // ------------------------------------------------------------------- money in and out
 
     /** summaryMinor adds up the entries that stand. Filter by expensesOnly or one category for a meaningful total. */

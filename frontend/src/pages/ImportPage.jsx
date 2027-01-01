@@ -10,10 +10,11 @@ import Button, { buttonClass } from '../ui/Button'
 import Notice from '../ui/Notice'
 
 const TEMPLATE = [
-    'name,unit,price,quantity,cost_per_unit,reorder_level,pack_name,pack_size',
-    'Sugar,kg,190,75,120,20,Sack,50',
-    'Soda 500ml,piece,50,48,20,24,Carton,24',
-    'Cooking oil,litre,350,10,280,5,,',
+    'name,unit,price,lowest_price,quantity,cost_per_unit,reorder_level,pack_name,pack_size',
+    'Sugar,kg,190,,75,120,20,Sack,50',
+    'Soda 500ml,piece,50,,48,20,24,Carton,24',
+    'Cooking oil,litre,350,,10,280,5,,',
+    'Sandals size 40,piece,1200,900,6,700,2,,',
     '',
 ].join('\n')
 
@@ -21,6 +22,7 @@ const COLUMNS = [
     ['name', 'Required. The item name, like Sugar.'],
     ['unit', 'Required. kg, litre or piece.'],
     ['price', 'Selling price per unit in KSh, like 190 or 190.50.'],
+    ['lowest_price', 'Only for items customers bargain on: the least you accept. Leave it empty for a fixed price.'],
     ['quantity', 'What is on your shelf now. Starting stock can be recorded only once per item.'],
     ['cost_per_unit', 'What one unit cost you. Needed with quantity. Use 0 if it was free.'],
     ['reorder_level', 'Warn me when stock falls to this level.'],

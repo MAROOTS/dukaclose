@@ -27,9 +27,13 @@ public class SaleLine extends BaseEntity {
     @Column(nullable = false, precision = 18, scale = 4) private BigDecimal unitCost;
     @Column(nullable = false) private long lineTotalMinor;
     @Column(nullable = false) private long lineCostMinor;
+    /** The normal price at the time, when the customer bargained. Null when sold at the normal price. */
+    private Long listPriceMinor;
+    @Column(nullable = false) private long discountMinor;
 
     public SaleLine(UUID saleId, UUID shopId, UUID businessId, UUID itemId, int lineNo, BigDecimal quantity,
-                    long unitPriceMinor, BigDecimal unitCost, long lineTotalMinor, long lineCostMinor) {
+                    long unitPriceMinor, BigDecimal unitCost, long lineTotalMinor, long lineCostMinor,
+                    Long listPriceMinor, long discountMinor) {
         this.saleId = saleId;
         this.shopId = shopId;
         this.businessId = businessId;
@@ -40,5 +44,7 @@ public class SaleLine extends BaseEntity {
         this.unitCost = unitCost;
         this.lineTotalMinor = lineTotalMinor;
         this.lineCostMinor = lineCostMinor;
+        this.listPriceMinor = listPriceMinor;
+        this.discountMinor = discountMinor;
     }
 }

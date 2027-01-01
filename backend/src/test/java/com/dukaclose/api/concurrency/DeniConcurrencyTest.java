@@ -30,7 +30,7 @@ class DeniConcurrencyTest extends AbstractConcurrencyTest {
     /** One kilo of sugar at KSh 190: KSh 90 cash and KSh 100 on deni to a customer with this phone number. */
     private SaleService.SaleResult deniSale(World w, String phone) {
         CreateSaleRequest request = new CreateSaleRequest(
-                List.of(new CreateSaleRequest.LineRequest(w.itemId(), BigDecimal.ONE)),
+                List.of(new CreateSaleRequest.LineRequest(w.itemId(), BigDecimal.ONE, null)),
                 List.of(new CreateSaleRequest.AllocationRequest(PaymentMethod.CASH, 9000L),
                         new CreateSaleRequest.AllocationRequest(PaymentMethod.DENI, 10000L)),
                 new CreateSaleRequest.CustomerRequest("Customer " + phone.substring(7), phone),

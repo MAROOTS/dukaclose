@@ -84,7 +84,7 @@ class SalesApiTest extends AbstractApiTest {
 
     private void price(Shop shop, Item item, long priceMinor) {
         inventoryService.update(ownerA.getId(), shop.getId(), item.getId(),
-                new UpdateShopItemRequest(priceMinor, BigDecimal.ZERO));
+                new UpdateShopItemRequest(priceMinor, null, BigDecimal.ZERO));
     }
 
     private void closeDay(Shop shop) {

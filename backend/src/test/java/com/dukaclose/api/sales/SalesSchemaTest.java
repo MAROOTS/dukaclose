@@ -166,7 +166,7 @@ class SalesSchemaTest {
 
     @Test
     void aSaleMovementMustPointAtASale() {
-        inventory.saveAndFlush(new ShopInventory(shopId, bizId, itemId, null));
+        inventory.saveAndFlush(new ShopInventory(shopId, bizId, itemId, null, null));
 
         assertThatThrownBy(() -> jdbc.update(
                 "insert into stock_movements (business_id, shop_id, item_id, request_id, movement_type, "

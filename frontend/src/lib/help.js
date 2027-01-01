@@ -33,21 +33,21 @@ const TOPICS = [
             title: 'Making a sale',
             steps: [
                 'Tap each item the customer is buying. Type a name in the search box to find it faster.',
-                'Tap **Review sale** and correct the quantities.',
+                'Tap **Review sale** and correct the quantities. Did the customer bargain? Tap **Change price** and type what you agreed.',
                 'Tap how they paid: **Cash**, **Pochi**, **Till** or **Deni**.',
                 'Read the last button. If the amount and the way of paying are right, tap it.',
             ],
-            tip: 'An item you cannot tap has no price or no stock. The owner can fix that under Stock.',
+            tip: 'You see **Change price** only on items the owner lets customers bargain on. An item you cannot tap has no price or no stock.',
         },
         sw: {
             title: 'Kuuza',
             steps: [
                 'Gusa kila bidhaa ambayo mteja ananunua. Andika jina kwenye sehemu ya kutafuta ili uipate haraka.',
-                'Gusa **Review sale** kisha urekebishe idadi.',
+                'Gusa **Review sale** kisha urekebishe idadi. Mteja ameomba kupunguziwa bei? Gusa **Change price** kisha uandike bei mliyokubaliana.',
                 'Gusa jinsi alivyolipa: **Cash**, **Pochi**, **Till** au **Deni**.',
                 'Soma kitufe cha mwisho. Kama kiasi na njia ya malipo ni sahihi, kiguse.',
             ],
-            tip: 'Bidhaa ambayo huwezi kuigusa haina bei au imeisha. Mwenye duka anaweza kurekebisha kwenye Stock.',
+            tip: '**Change price** huonekana tu kwa bidhaa ambazo mwenye duka ameruhusu bei ipunguzwe. Bidhaa ambayo huwezi kuigusa haina bei au imeisha.',
         },
     },
     {
@@ -176,7 +176,7 @@ const TOPICS = [
             title: 'Adding an item',
             steps: [
                 'Type the name the way your cashiers say it, and choose how you sell it.',
-                'Type the selling price for one.',
+                'Type the selling price for one. If customers bargain, tick the box and type the lowest price you accept.',
                 'Count what is on the shelf, and type what you buy it for.',
                 'Tap **Save item**. The page clears so you can add the next one.',
             ],
@@ -186,7 +186,7 @@ const TOPICS = [
             title: 'Kuongeza bidhaa',
             steps: [
                 'Andika jina kama wauzaji wako wanavyoliita, kisha uchague jinsi unavyoiuza.',
-                'Andika bei ya kuuza moja.',
+                'Andika bei ya kuuza moja. Kama wateja huomba kupunguziwa, weka alama kwenye kisanduku na uandike bei ya chini kabisa unayokubali.',
                 'Hesabu zilizo kwenye rafu, kisha andika bei unayonunulia.',
                 'Gusa **Save item**. Ukurasa unajisafisha ili uongeze nyingine.',
             ],
@@ -221,7 +221,7 @@ const TOPICS = [
             steps: [
                 'New delivery? Under **Add stock**, type how many came and the total you paid.',
                 'Damaged, expired, lost or miscounted? Use **Correct**. The day must be open.',
-                'Change the selling price, or when to be warned about low stock, under **Price**.',
+                'Under **Price**, change the selling price, the lowest price you accept, or when to be warned about low stock.',
                 '**History** shows every change and who made it.',
             ],
         },
@@ -230,7 +230,7 @@ const TOPICS = [
             steps: [
                 'Bidhaa mpya zimefika? Kwenye **Add stock**, andika ngapi zimefika na jumla uliyolipa.',
                 'Zimeharibika, zimeisha muda, zimepotea au zilihesabiwa vibaya? Tumia **Correct**. Lazima siku iwe imefunguliwa.',
-                'Badilisha bei ya kuuza, au kiwango cha kuonywa zikikaribia kuisha, kwenye **Price**.',
+                'Kwenye **Price**, badilisha bei ya kuuza, bei ya chini kabisa unayokubali, au kiwango cha kuonywa zikikaribia kuisha.',
                 '**History** inaonyesha kila badiliko na aliyelifanya.',
             ],
         },

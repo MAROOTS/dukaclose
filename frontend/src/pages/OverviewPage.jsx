@@ -93,6 +93,10 @@ function Overview({ business, shops }) {
                                 <Row label="On deni (credit)" value={formatKsh(t.deniSalesMinor)} />
                                 <Row label="Refunded" value={`−${formatKsh(t.refundsTotalMinor)}`} to={recordsPath('refunds', range)} />
                                 <Row label="Sales, after refunds" value={formatKsh(t.netSalesMinor)} strong />
+                                {t.discountsMinor > 0 && (
+                                    <Row label="Discounts given" sub="From bargaining, already out of the sales above"
+                                         value={formatKsh(t.discountsMinor)} to={recordsPath('discounts', range)} />
+                                )}
                                 <Row label="Deni collected" sub="Not sales: money coming in" value={formatKsh(t.collectionsTotalMinor)}
                                      to={recordsPath('collections', range)} />
                             </Rows>

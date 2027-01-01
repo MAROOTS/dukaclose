@@ -14,7 +14,10 @@ function read(shopId) {
     }
 }
 
-/** The sale being built. Quantities stay as text while typing ("0." is a valid half-typed number). */
+/**
+ * The sale being built. agreed is the price a customer bargained for the whole line, as typed. It goes away when the
+ * quantity changes, because it was agreed for that quantity. Quantities stay as text while typing ("0." is a valid half-typed number).
+ */
 export function useCart(shopId) {
     const [lines, setLines] = useState(() => read(shopId))
 
@@ -32,12 +35,17 @@ export function useCart(shopId) {
             if (!existing) return [...prev, { itemId, qty: '1' }]
             const current = Number(existing.qty)
             const next = qtyToText((Number.isFinite(current) ? current : 0) + 1)
-            return prev.map((l) => (l.itemId === itemId ? { ...l, qty: next } : l))
+            return prev.map((l) => (l.itemId === itemId ? { itemId, qty: next } : l))
         })
     }, [])
 
     const setQty = useCallback(
-        (itemId, qty) => setLines((prev) => prev.map((l) => (l.itemId === itemId ? { ...l, qty } : l))),
+        (itemId, qty) => setLines((prev) => prev.map((l) => (l.itemId === itemId ? { itemId, qty } : l))),
+        [],
+    )
+    /** null goes back to the normal price */
+    const setAgreed = useCallback(
+        (itemId, agreed) => setLines((prev) => prev.map((l) => (l.itemId === itemId ? { ...l, agreed } : l))),
         [],
     )
     const remove = useCallback((itemId) => setLines((prev) => prev.filter((l) => l.itemId !== itemId)), [])
@@ -45,7 +53,7 @@ export function useCart(shopId) {
     const clear = useCallback(() => setLines([]), [])
 
     return useMemo(
-        () => ({ lines, add, setQty, remove, removeMany, clear }),
-        [lines, add, setQty, remove, removeMany, clear],
+        () => ({ lines, add, setQty, setAgreed, remove, removeMany, clear }),
+        [lines, add, setQty, setAgreed, remove, removeMany, clear],
     )
 }

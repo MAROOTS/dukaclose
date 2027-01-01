@@ -37,6 +37,7 @@ public class ItemService {
             throw ApiException.conflict("ITEM_NAME_TAKEN", "You already have an item with that name");
         }
         Pack pack = validatePack(request.unit(), request.packName(), request.packSize());
+        ShopPrices.require(request.initialPriceMinor(), request.lowestPriceMinor());
 
         Item item = items.save(new Item(businessId, name, request.unit(), pack.name(), pack.size()));
         changeLog.record(businessId, null, AuditKind.ITEM_CREATED, "ITEM", item.getId(), ownerId, null,
@@ -47,10 +48,10 @@ public class ItemService {
         if (request.initialPriceMinor() != null) {
             for (Shop shop : shops.findByBusinessId(businessId)) {
                 if (shop.getStatus() == RecordStatus.ACTIVE) {
-                    inventory.save(new ShopInventory(shop.getId(), businessId, item.getId(), request.initialPriceMinor()));
-                    changeLog.record(businessId, shop.getId(), AuditKind.PRICE_CHANGED, "SHOP_ITEM", item.getId(), ownerId,
-                            ChangeLogService.map("item", name, "priceMinor", null),
-                            ChangeLogService.map("item", name, "priceMinor", request.initialPriceMinor()));
+                    inventory.save(new ShopInventory(shop.getId(), businessId, item.getId(),
+                            request.initialPriceMinor(), request.lowestPriceMinor()));
+                    ShopPrices.logChange(changeLog, businessId, shop.getId(), item, ownerId, null, null,
+                            request.initialPriceMinor(), request.lowestPriceMinor());
                 }
             }
         }

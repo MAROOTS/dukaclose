@@ -42,7 +42,7 @@ class SaleAtomicityTest extends AbstractConcurrencyTest {
 
     private CreateSaleRequest deniSale(World w, String phone) {
         return new CreateSaleRequest(
-                List.of(new CreateSaleRequest.LineRequest(w.itemId(), BigDecimal.ONE)),
+                List.of(new CreateSaleRequest.LineRequest(w.itemId(), BigDecimal.ONE, null)),
                 List.of(new CreateSaleRequest.AllocationRequest(PaymentMethod.DENI, 5000L)),
                 new CreateSaleRequest.CustomerRequest("Mama Rose", phone), LocalDate.now(BusinessClock.ZONE).plusDays(7));
     }

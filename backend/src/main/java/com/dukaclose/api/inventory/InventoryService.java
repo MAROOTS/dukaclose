@@ -12,7 +12,6 @@ import com.dukaclose.api.common.RecordStatus;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -60,19 +59,18 @@ public class InventoryService {
             throw ApiException.badRequest("INVALID_QUANTITY", "That reorder level has too many decimals for " + item.getUnit());
         }
 
+        ShopPrices.require(request.priceMinor(), request.lowestPriceMinor());
+
         ShopInventory row = inventory.findForUpdate(shopId, itemId)
-                .orElseGet(() -> new ShopInventory(shopId, shop.getBusinessId(), itemId, null));
+                .orElseGet(() -> new ShopInventory(shopId, shop.getBusinessId(), itemId, null, null));
         Long oldPrice = row.getPriceMinor();
+        Long oldLowest = row.getLowestPriceMinor();
         BigDecimal oldReorder = row.getReorderLevel();
-        row.update(request.priceMinor(), request.reorderLevel());
+        row.update(request.priceMinor(), request.lowestPriceMinor(), request.reorderLevel());
         inventory.save(row);
 
-        // a save that changes nothing is not an event
-        if (!Objects.equals(oldPrice, request.priceMinor())) {
-            changeLog.record(shop.getBusinessId(), shopId, AuditKind.PRICE_CHANGED, "SHOP_ITEM", itemId, ownerId,
-                    ChangeLogService.map("item", item.getName(), "priceMinor", oldPrice),
-                    ChangeLogService.map("item", item.getName(), "priceMinor", request.priceMinor()));
-        }
+        ShopPrices.logChange(changeLog, shop.getBusinessId(), shopId, item, ownerId, oldPrice, oldLowest,
+                request.priceMinor(), request.lowestPriceMinor());
         if (oldReorder.compareTo(request.reorderLevel()) != 0) {
             changeLog.record(shop.getBusinessId(), shopId, AuditKind.REORDER_LEVEL_CHANGED, "SHOP_ITEM", itemId, ownerId,
                     ChangeLogService.map("item", item.getName(), "reorderLevel", oldReorder),

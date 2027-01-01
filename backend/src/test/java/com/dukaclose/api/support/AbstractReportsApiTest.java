@@ -101,7 +101,7 @@ public abstract class AbstractReportsApiTest extends AbstractDayApiTest {
         stockService.receive(owner.getId(), second.getId(), soda.getId(),
                 new StockInRequest(UUID.randomUUID(), new BigDecimal("20"), null, 40000L, null));
         inventoryService.update(owner.getId(), second.getId(), soda.getId(),
-                new UpdateShopItemRequest(5000L, BigDecimal.ZERO));
+                new UpdateShopItemRequest(5000L, null, BigDecimal.ZERO));
         return second;
     }
 

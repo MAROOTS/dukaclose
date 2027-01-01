@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
-import { formatKsh, parseKshToMinor } from '../lib/money'
+import LowestPrice from '../features/inventory/LowestPrice'
+import { formatKsh, parseKshToMinor, readLowestPrice } from '../lib/money'
 import { UNITS, formatQty, parseQty } from '../lib/units'
 import Alert from '../ui/Alert'
 import BackLink from '../ui/BackLink'
@@ -11,21 +12,24 @@ import Field from '../ui/Field'
 import Notice from '../ui/Notice'
 import Segmented from '../ui/Segmented'
 
-const EMPTY = { name: '', packName: '', packSize: '', price: '', quantity: '', cost: '' }
+const EMPTY = { name: '', packName: '', packSize: '', price: '', lowest: '', quantity: '', cost: '' }
 const MAX_COST_MINOR = 10_000_000_000
 
 /** What was typed, as the server wants it, or { error } saying what to fix. */
-function read(form, unit, hasPack) {
+function read(form, unit, hasPack, bargain) {
     const u = UNITS[unit]
     const priceMinor = form.price.trim() ? parseKshToMinor(form.price) : null
     if (form.price.trim() && priceMinor === null) return { error: 'Enter the selling price as a number, like 190 or 190.50.' }
+    const lowest = readLowestPrice(bargain, form.lowest, priceMinor)
+    if (lowest.error) return { error: lowest.error }
+    const lowestMinor = lowest.minor
 
     const packSize = hasPack ? parseQty(form.packSize, u.decimals) : null
     if (hasPack && (!form.packName.trim() || packSize === null)) return { error: 'Give the pack a name and a size, like Sack and 50.' }
 
     if (!form.quantity.trim()) {
         return form.cost.trim() ? { error: 'Enter how much you have now, or leave the buying price empty too.' }
-            : { priceMinor, packSize, stock: null }
+            : { priceMinor, lowestMinor, packSize, stock: null }
     }
     const quantity = parseQty(form.quantity, u.decimals)
     if (quantity === null) return { error: `Enter how much you have now${u.decimals === 0 ? ' as a whole number' : ', like 12.5'}.` }
@@ -33,7 +37,7 @@ function read(form, unit, hasPack) {
     if (costMinor === null) return { error: 'Enter what you buy it for. It is how your profit is worked out, and a good guess is fine.' }
     const totalCostMinor = Math.round((quantity / (packSize ?? 1)) * costMinor)
     if (totalCostMinor > MAX_COST_MINOR) return { error: 'That is too much stock value. Check the numbers.' }
-    return { priceMinor, packSize, stock: { quantity, totalCostMinor } }
+    return { priceMinor, lowestMinor, packSize, stock: { quantity, totalCostMinor } }
 }
 
 /** Everything one item needs before it can be sold, on one page. Stays open for the next one. */
@@ -42,6 +46,7 @@ export default function NewItemPage() {
     const [form, setForm] = useState(EMPTY)
     const [unit, setUnit] = useState('PIECE')
     const [hasPack, setHasPack] = useState(false)
+    const [bargain, setBargain] = useState(false)
     const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState('')
     const [done, setDone] = useState(null) // { id, text }
@@ -56,7 +61,7 @@ export default function NewItemPage() {
     const u = UNITS[unit]
     const pack = form.packName.trim().toLowerCase() || 'pack'
     const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
-    const { stock } = read(form, unit, hasPack)
+    const { stock } = read(form, unit, hasPack, false)
 
     function finish(id, name, priceMinor, saved) {
         const have = saved ? `${formatQty(saved.quantity, unit)} in stock` : 'no stock yet'
@@ -71,6 +76,7 @@ export default function NewItemPage() {
         setUnfinished(null)
         setForm(EMPTY)
         setHasPack(false)
+        setBargain(false)
         document.getElementById('item-name')?.focus()
     }
 
@@ -94,7 +100,7 @@ export default function NewItemPage() {
         setError('')
         setDone(null)
         const name = form.name.trim()
-        const typed = read(form, unit, hasPack)
+        const typed = read(form, unit, hasPack, bargain)
         if (typed.error) {
             setError(typed.error)
             return
@@ -108,6 +114,7 @@ export default function NewItemPage() {
                 packName: hasPack ? form.packName : null,
                 packSize: typed.packSize,
                 initialPriceMinor: typed.priceMinor,
+                lowestPriceMinor: typed.lowestMinor,
             })
             if (typed.stock) {
                 await saveStock({ id: data.id, name, priceMinor: typed.priceMinor, stock: typed.stock, requestId: crypto.randomUUID() })
@@ -181,6 +188,9 @@ export default function NewItemPage() {
 
                 <Field id="item-price" label={`Selling price for one ${u.one} (KSh)`} inputMode="decimal" placeholder="e.g. 190"
                        value={form.price} onChange={set('price')} />
+
+                <LowestPrice id="item-lowest" unitName={u.one} on={bargain} onToggle={setBargain}
+                             value={form.lowest} onChange={(lowest) => setForm((f) => ({ ...f, lowest }))} />
 
                 <div>
                     <label className="flex items-start gap-3 text-sm">

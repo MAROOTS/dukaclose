@@ -97,7 +97,7 @@ function Sell({ shop }) {
         if (!pendingKey.current) pendingKey.current = crypto.randomUUID()
 
         const body = {
-            lines: described.map((d) => ({ itemId: d.itemId, quantity: d.qty })),
+            lines: described.map((d) => ({ itemId: d.itemId, quantity: d.qty, agreedTotalMinor: d.agreedMinor })),
             allocations: SALE_METHODS.filter((m) => payment.amounts[m.value] > 0)
                 .map((m) => ({ method: m.value, amountMinor: payment.amounts[m.value] })),
         }
@@ -133,7 +133,7 @@ function Sell({ shop }) {
                     reload()
                 } else {
                     setError(errorMessage(err, 'The sale was not recorded.'))
-                    if (['INSUFFICIENT_STOCK', 'NO_PRICE', 'ITEM_NOT_FOUND'].includes(code)) reload()
+                    if (['INSUFFICIENT_STOCK', 'NO_PRICE', 'ITEM_NOT_FOUND', 'PRICE_NOT_ALLOWED'].includes(code)) reload()
                 }
             }
         } finally {
@@ -245,6 +245,7 @@ function Sell({ shop }) {
                         received={received}
                         onReceived={setReceived}
                         onQty={cart.setQty}
+                        onAgreed={cart.setAgreed}
                         onRemove={cart.remove}
                         canConfirm={canConfirm}
                         submitting={submitting}
