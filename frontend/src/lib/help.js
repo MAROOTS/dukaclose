@@ -32,7 +32,7 @@ const TOPICS = [
         en: {
             title: 'Making a sale',
             steps: [
-                'Tap each item the customer is buying. Type a name in the search box to find it faster.',
+                'Tap each item the customer is buying. Type a name in the search box to find it faster. For shoes and clothes, tap the size next.',
                 'Tap **Review sale** and correct the quantities. Did the customer bargain? Tap **Change price** and type what you agreed.',
                 'Tap how they paid: **Cash**, **Pochi**, **Till** or **Deni**.',
                 'Read the last button. If the amount and the way of paying are right, tap it.',
@@ -42,7 +42,7 @@ const TOPICS = [
         sw: {
             title: 'Kuuza',
             steps: [
-                'Gusa kila bidhaa ambayo mteja ananunua. Andika jina kwenye sehemu ya kutafuta ili uipate haraka.',
+                'Gusa kila bidhaa ambayo mteja ananunua. Andika jina kwenye sehemu ya kutafuta ili uipate haraka. Kwa viatu na nguo, kisha gusa saizi.',
                 'Gusa **Review sale** kisha urekebishe idadi. Mteja ameomba kupunguziwa bei? Gusa **Change price** kisha uandike bei mliyokubaliana.',
                 'Gusa jinsi alivyolipa: **Cash**, **Pochi**, **Till** au **Deni**.',
                 'Soma kitufe cha mwisho. Kama kiasi na njia ya malipo ni sahihi, kiguse.',
@@ -180,7 +180,7 @@ const TOPICS = [
                 'Count what is on the shelf, and type what you buy it for.',
                 'Tap **Save item**. The page clears so you can add the next one.',
             ],
-            tip: 'For a sack or carton, tick the box, say how many are inside, and type what one sack costs you.',
+            tip: 'Shoes or clothes? Tap **Shoes or clothes?** at the top to add every size together. For a sack or carton, tick the box, say how many are inside, and type what one sack costs you.',
         },
         sw: {
             title: 'Kuongeza bidhaa',
@@ -190,7 +190,59 @@ const TOPICS = [
                 'Hesabu zilizo kwenye rafu, kisha andika bei unayonunulia.',
                 'Gusa **Save item**. Ukurasa unajisafisha ili uongeze nyingine.',
             ],
-            tip: 'Kama unanunua kwa gunia au katoni, weka alama kwenye kisanduku, andika zilizo ndani ni ngapi, na bei ya gunia moja.',
+            tip: 'Viatu au nguo? Gusa **Shoes or clothes?** hapo juu ili uongeze saizi zote pamoja. Kama unanunua kwa gunia au katoni, weka alama kwenye kisanduku, andika zilizo ndani ni ngapi, na bei ya gunia moja.',
+        },
+    },
+    {
+        path: /^\/stock\/new\/sizes$/,
+        en: {
+            title: 'Adding shoes or clothes',
+            steps: [
+                'Type the name without the size, like Nike Air.',
+                'Tap every size and colour you have. If one is not there, type it in the box below.',
+                'Type the selling price. If customers bargain, tick the box and type the lowest price you accept.',
+                'Type how many you have of each size, and what you buy one for. Leave a box empty if you have none.',
+                'Tap **Save item**. Your sizes and colours stay chosen for the next one.',
+            ],
+            tip: 'It also works for perfume: type 50 ml, 100 ml as the sizes. If one size has another price, open that size afterwards and change it under **Price**.',
+        },
+        sw: {
+            title: 'Kuongeza viatu au nguo',
+            steps: [
+                'Andika jina bila saizi, kama Nike Air.',
+                'Gusa kila saizi na kila rangi uliyo nayo. Kama moja haipo, iandike kwenye kisanduku cha chini.',
+                'Andika bei ya kuuza. Kama wateja huomba kupunguziwa, weka alama kwenye kisanduku na uandike bei ya chini kabisa unayokubali.',
+                'Andika una ngapi za kila saizi, na bei unayonunulia moja. Acha kisanduku wazi kama huna.',
+                'Gusa **Save item**. Saizi na rangi zako zinabaki zimechaguliwa kwa bidhaa inayofuata.',
+            ],
+            tip: 'Inafaa pia kwa manukato: andika 50 ml, 100 ml kama saizi. Kama saizi moja ina bei tofauti, ifungue baadaye na ubadilishe bei kwenye **Price**.',
+        },
+    },
+    {
+        path: /^\/stock\/product\/[^/]+$/,
+        en: {
+            title: 'One item in many sizes',
+            steps: [
+                'The boxes show how many are left of each size.',
+                'New delivery? Under **Add stock**, type how many came of each size and what one cost you.',
+                'Under **Price**, change the price of every size together.',
+                'Under **Add sizes**, add a size or colour you did not have before.',
+                'Tap one size to correct its number, give it its own price or see its history.',
+            ],
+        },
+        sw: {
+            title: 'Bidhaa moja yenye saizi nyingi',
+            steps: [
+                'Visanduku vinaonyesha zimebaki ngapi za kila saizi.',
+                'Bidhaa mpya zimefika? Kwenye **Add stock**, andika ngapi zimefika za kila saizi na bei uliyonunulia moja.',
+                'Kwenye **Price**, badilisha bei ya saizi zote pamoja.',
+                'Kwenye **Add sizes**, ongeza saizi au rangi ambayo hukuwa nayo.',
+                'Gusa saizi moja ili kurekebisha idadi yake, kuipa bei yake au kuona historia yake.',
+            ],
+        },
+        cashier: {
+            en: { steps: ['The boxes show how many are left of each size.', 'Only the owner can change the price or the stock. Tell them if a number is wrong.'] },
+            sw: { steps: ['Visanduku vinaonyesha zimebaki ngapi za kila saizi.', 'Ni mwenye duka tu anayeweza kubadilisha bei au idadi. Mwambie kama nambari si sahihi.'] },
         },
     },
     {
@@ -198,7 +250,7 @@ const TOPICS = [
         en: {
             title: 'Adding many items at once',
             steps: [
-                'Make a spreadsheet with one item on each row, and the column names shown on this page.',
+                'Make a spreadsheet with one item on each row, and the column names shown on this page. Shoes and clothes need one row for each size.',
                 'Save it as CSV and choose the file here.',
                 'We check it first and show any mistakes. Nothing is saved until you tap **Import**.',
             ],
@@ -207,7 +259,7 @@ const TOPICS = [
         sw: {
             title: 'Kuongeza bidhaa nyingi pamoja',
             steps: [
-                'Tengeneza spreadsheet yenye bidhaa moja kwa kila mstari, na majina ya safu yaliyo kwenye ukurasa huu.',
+                'Tengeneza spreadsheet yenye bidhaa moja kwa kila mstari, na majina ya safu yaliyo kwenye ukurasa huu. Viatu na nguo huhitaji mstari mmoja kwa kila saizi.',
                 'Ihifadhi kama CSV kisha uchague faili hapa.',
                 'Tunaikagua kwanza na kuonyesha makosa. Hakuna kinachohifadhiwa hadi uguse **Import**.',
             ],

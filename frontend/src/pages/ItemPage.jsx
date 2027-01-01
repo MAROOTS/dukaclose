@@ -67,7 +67,7 @@ export default function ItemPage() {
 
     return (
         <div>
-            <BackLink to="/stock">Stock</BackLink>
+            <BackLink to={item.productId ? `/stock/product/${item.productId}` : '/stock'}>{item.productName ?? 'Stock'}</BackLink>
             <h1 className="mt-4 font-display text-4xl font-medium tracking-tight">{item.name}</h1>
             <p className="mt-2 text-ink-soft">
                 Sold per {unit.short}

@@ -10,5 +10,6 @@ public interface ItemRepository extends JpaRepository<Item, UUID> {
     List<Item> findByBusinessIdOrderByNameAsc(UUID businessId);
     List<Item> findByBusinessIdAndStatusOrderByNameAsc(UUID businessId, RecordStatus status);
     Optional<Item> findByBusinessIdAndNameIgnoreCase(UUID businessId, String name);
+    List<Item> findByProductIdOrderByNameAsc(UUID productId);
     Optional<Item> findByIdAndBusinessId(UUID id, UUID businessId);
 }

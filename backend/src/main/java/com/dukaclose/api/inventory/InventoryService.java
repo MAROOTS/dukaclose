@@ -26,6 +26,7 @@ public class InventoryService {
 
     private final AccessService access;
     private final ItemRepository items;
+    private final ProductRepository products;
     private final ShopInventoryRepository inventory;
     private final StockMovementRepository movements;
     private final ChangeLogService changeLog;
@@ -40,10 +41,14 @@ public class InventoryService {
                 .collect(Collectors.toMap(ShopInventory::getItemId, Function.identity()));
 
         Set<UUID> stocked = inventory.findStockedItemIds(shopId);
+        Map<UUID, String> productNames = products.findByBusinessId(ctx.shop().getBusinessId()).stream()
+                .collect(Collectors.toMap(Product::getId, Product::getName));
 
         return items.findByBusinessIdAndStatusOrderByNameAsc(ctx.shop().getBusinessId(), RecordStatus.ACTIVE)
                 .stream()
-                .map(item -> InventoryRow.of(item, rows.get(item.getId()), stocked.contains(item.getId()), owner))
+                .map(item -> InventoryRow.of(item, rows.get(item.getId()),
+                        item.getProductId() == null ? null : productNames.get(item.getProductId()),
+                        stocked.contains(item.getId()), owner))
                 .toList();
     }
 
@@ -76,7 +81,9 @@ public class InventoryService {
                     ChangeLogService.map("item", item.getName(), "reorderLevel", oldReorder),
                     ChangeLogService.map("item", item.getName(), "reorderLevel", request.reorderLevel()));
         }
-        return InventoryRow.of(item, row, movements.existsByShopIdAndItemId(shopId, itemId), true);
+        String productName = item.getProductId() == null ? null
+                : products.findById(item.getProductId()).map(Product::getName).orElse(null);
+        return InventoryRow.of(item, row, productName, movements.existsByShopIdAndItemId(shopId, itemId), true);
     }
 
 }

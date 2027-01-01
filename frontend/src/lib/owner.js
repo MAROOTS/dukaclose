@@ -86,7 +86,7 @@ export function auditTitle(e) {
             : `Price of ${a.item ?? b.item}: ${limit(b.priceMinor)} to ${limit(a.priceMinor)}`
         case 'REORDER_LEVEL_CHANGED': return `Low-stock level of ${a.item ?? b.item}: ${num(b.reorderLevel)} to ${num(a.reorderLevel)}`
         case 'CREDIT_LIMIT_CHANGED': return `Credit limit of ${a.customer ?? b.customer}: ${limit(b.creditLimitMinor)} to ${limit(a.creditLimitMinor)}`
-        case 'ITEM_CREATED': return `Item added: ${a.name}`
+        case 'ITEM_CREATED': return `Item added: ${a.name}${a.variants > 1 ? ` (${a.variants} sizes and colours)` : ''}`
         case 'ITEM_UPDATED': return `Item changed: ${b.name === a.name ? a.name : `${b.name} to ${a.name}`}`
         case 'ITEM_ARCHIVED': return `Item archived: ${a.name}`
         case 'ITEM_RESTORED': return `Item restored: ${a.name}`

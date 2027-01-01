@@ -22,6 +22,7 @@ public class ItemService {
 
     private final AccessService access;
     private final ItemRepository items;
+    private final ProductRepository products;
     private final ShopRepository shops;
     private final ShopInventoryRepository inventory;
     private final ChangeLogService changeLog;
@@ -33,7 +34,8 @@ public class ItemService {
         access.requireBusinessOwner(ownerId, businessId);
 
         String name = request.name().trim();
-        if (items.findByBusinessIdAndNameIgnoreCase(businessId, name).isPresent()) {
+        if (items.findByBusinessIdAndNameIgnoreCase(businessId, name).isPresent()
+                || products.findByBusinessIdAndNameIgnoreCase(businessId, name).isPresent()) {
             throw ApiException.conflict("ITEM_NAME_TAKEN", "You already have an item with that name");
         }
         Pack pack = validatePack(request.unit(), request.packName(), request.packSize());
@@ -71,6 +73,9 @@ public class ItemService {
                 .orElseThrow(() -> ApiException.notFound("ITEM_NOT_FOUND", "No such item"));
 
         String name = request.name().trim();
+        if (item.getProductId() != null && !name.equals(item.getName())) {
+            throw ApiException.conflict("PRODUCT_VARIANT", "This is one size or colour of an item, so it cannot be renamed alone.");
+        }
         items.findByBusinessIdAndNameIgnoreCase(businessId, name)
                 .filter(other -> !other.getId().equals(itemId))
                 .ifPresent(other -> {

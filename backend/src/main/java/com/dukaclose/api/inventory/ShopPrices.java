@@ -28,14 +28,20 @@ final class ShopPrices {
     /** One PRICE_CHANGED event when either price changed. A save that changes nothing is not an event. */
     static void logChange(ChangeLogService log, UUID businessId, UUID shopId, Item item, UUID actorId,
                           Long oldPrice, Long oldLowest, Long newPrice, Long newLowest) {
-        if (Objects.equals(oldPrice, newPrice) && Objects.equals(oldLowest, newLowest)) return;
-        boolean bargaining = oldLowest != null || newLowest != null;
-        log.record(businessId, shopId, AuditKind.PRICE_CHANGED, "SHOP_ITEM", item.getId(), actorId,
-                state(item, oldPrice, oldLowest, bargaining), state(item, newPrice, newLowest, bargaining));
+        logChange(log, businessId, shopId, item.getName(), item.getId(), actorId, oldPrice, oldLowest, newPrice, newLowest);
     }
 
-    private static Map<String, Object> state(Item item, Long price, Long lowest, boolean bargaining) {
-        Map<String, Object> state = ChangeLogService.map("item", item.getName(), "priceMinor", price);
+    /** The same under another name: one entry for a product instead of one for each of its sizes. */
+    static void logChange(ChangeLogService log, UUID businessId, UUID shopId, String name, UUID itemId, UUID actorId,
+                          Long oldPrice, Long oldLowest, Long newPrice, Long newLowest) {
+        if (Objects.equals(oldPrice, newPrice) && Objects.equals(oldLowest, newLowest)) return;
+        boolean bargaining = oldLowest != null || newLowest != null;
+        log.record(businessId, shopId, AuditKind.PRICE_CHANGED, "SHOP_ITEM", itemId, actorId,
+                state(name, oldPrice, oldLowest, bargaining), state(name, newPrice, newLowest, bargaining));
+    }
+
+    private static Map<String, Object> state(String name, Long price, Long lowest, boolean bargaining) {
+        Map<String, Object> state = ChangeLogService.map("item", name, "priceMinor", price);
         if (bargaining) state.put("lowestPriceMinor", lowest);
         return state;
     }
