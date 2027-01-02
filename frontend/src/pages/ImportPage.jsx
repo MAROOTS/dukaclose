@@ -10,16 +10,19 @@ import Button, { buttonClass } from '../ui/Button'
 import Notice from '../ui/Notice'
 
 const TEMPLATE = [
-    'name,unit,price,lowest_price,quantity,cost_per_unit,reorder_level,pack_name,pack_size',
-    'Sugar,kg,190,,75,120,20,Sack,50',
-    'Soda 500ml,piece,50,,48,20,24,Carton,24',
-    'Cooking oil,litre,350,,10,280,5,,',
-    'Sandals size 40,piece,1200,900,6,700,2,,',
+    'name,size,colour,unit,price,lowest_price,quantity,cost_per_unit,reorder_level,pack_name,pack_size',
+    'Sugar,,,kg,190,,75,120,20,Sack,50',
+    'Soda 500ml,,,piece,50,,48,20,24,Carton,24',
+    'Cooking oil,,,litre,350,,10,280,5,,',
+    'Nike Air,41,Black,piece,3000,2500,4,1800,1,,',
+    'Nike Air,42,Black,piece,3000,2500,6,1800,1,,',
+    'Nike Air,42,White,piece,3000,2500,2,1800,1,,',
     '',
 ].join('\n')
 
 const COLUMNS = [
     ['name', 'Required. The item name, like Sugar.'],
+    ['size, colour', 'Only for things like shoes and clothes. Give each size its own row, with the same name. They show as one item.'],
     ['unit', 'Required. kg, litre or piece.'],
     ['price', 'Selling price per unit in KSh, like 190 or 190.50.'],
     ['lowest_price', 'Only for items customers bargain on: the least you accept. Leave it empty for a fixed price.'],

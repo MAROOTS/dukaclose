@@ -13,7 +13,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
@@ -37,10 +39,11 @@ public class CsvImportService {
     private static final Pattern THOUSANDS = Pattern.compile("^\\d{1,3}(,\\d{3})+(\\.\\d+)?$");
 
     private static final Set<String> KNOWN = Set.of(
-            "name", "unit", "price", "lowest_price", "quantity", "cost_per_unit", "reorder_level", "pack_name", "pack_size");
+            "name", "size", "colour", "unit", "price", "lowest_price", "quantity", "cost_per_unit", "reorder_level", "pack_name", "pack_size");
 
     private static final Map<String, String> ALIASES = Map.ofEntries(
             Map.entry("item", "name"), Map.entry("item_name", "name"), Map.entry("product", "name"),
+            Map.entry("color", "colour"),
             Map.entry("selling_price", "price"), Map.entry("sell_price", "price"),
             Map.entry("lowest", "lowest_price"), Map.entry("min_price", "lowest_price"),
             Map.entry("minimum_price", "lowest_price"),
@@ -63,6 +66,7 @@ public class CsvImportService {
 
     private final AccessService access;
     private final ItemRepository items;
+    private final ProductRepository products;
     private final ShopInventoryRepository inventory;
     private final StockMovementRepository movements;
     private final StockService stockService;
@@ -70,13 +74,18 @@ public class CsvImportService {
 
     private record RawRow(int line, Map<String, String> cells) {
         String get(String column) { return cells.getOrDefault(column, ""); }
+        boolean sized() { return !get("size").isEmpty() || !get("colour").isEmpty(); }
+        String productName() { return Product.clean(get("name")); }
         boolean blank() { return cells.values().stream().allMatch(String::isEmpty); }
     }
 
     private record Parsed(Set<String> present, List<String> ignored, List<RawRow> rows) {}
 
-    /** A row that passed every check. */
-    private record Row(int line, String name, Unit unit, String packName, BigDecimal packSize,
+    /**
+     * A row that passed every check. name is the item's full name. product is set when the row has a size or a colour:
+     * the name it was given in the file, which every size of it shares.
+     */
+    private record Row(int line, String name, String product, String size, String colour, Unit unit, String packName, BigDecimal packSize,
                        Long priceMinor, Long lowestPriceMinor, BigDecimal reorderLevel, BigDecimal quantity, Long totalCostMinor,
                        UUID requestId, Item existing, boolean alreadyApplied) {}
 
@@ -120,11 +129,18 @@ public class CsvImportService {
             existing.put(item.getName().toLowerCase(Locale.ROOT), item);
         }
 
+        Set<String> productNames = products.findByBusinessId(businessId).stream()
+                .map(p -> p.getName().toLowerCase(Locale.ROOT)).collect(Collectors.toCollection(HashSet::new));
+        // a name is either an ordinary item or something with sizes, never both
+        for (RawRow raw : parsed.rows()) {
+            if (raw.sized() && !raw.get("name").isEmpty()) productNames.add(raw.productName().toLowerCase(Locale.ROOT));
+        }
+
         Map<String, Integer> firstSeen = new HashMap<>();
         List<Row> rows = new ArrayList<>();
         for (RawRow raw : parsed.rows()) {
             if (raw.blank()) continue;
-            Row row = validate(raw, shopId, importId, existing, firstSeen, problems);
+            Row row = validate(raw, shopId, importId, existing, productNames, firstSeen, problems);
             if (row != null) rows.add(row);
         }
 
@@ -144,12 +160,20 @@ public class CsvImportService {
     // ---------------------------------------------------------------------- apply
 
     private void apply(UUID userId, UUID shopId, UUID businessId, List<Row> rows) {
+        Map<String, Product> byName = products.findByBusinessId(businessId).stream()
+                .collect(Collectors.toMap(p -> p.getName().toLowerCase(Locale.ROOT), Function.identity()));
         for (Row r : rows) {
             Item item;
             if (r.existing() != null) {
                 item = r.existing();
             } else {
-                item = items.save(new Item(businessId, r.name(), r.unit(), r.packName(), r.packSize()));
+                if (r.product() == null) {
+                    item = items.save(new Item(businessId, r.name(), r.unit(), r.packName(), r.packSize()));
+                } else {
+                    Product product = byName.computeIfAbsent(r.product().toLowerCase(Locale.ROOT),
+                            k -> products.saveAndFlush(new Product(businessId, r.product(), UUID.randomUUID())));
+                    item = items.save(new Item(product, r.size(), r.colour()));
+                }
                 changeLog.record(businessId, null, AuditKind.ITEM_CREATED, "ITEM", item.getId(), userId, null,
                         ChangeLogService.map("name", r.name(), "unit", r.unit().name(), "packName", r.packName(),
                                 "packSize", r.packSize(), "source", "CSV import"));
@@ -183,12 +207,28 @@ public class CsvImportService {
 
     // ------------------------------------------------------------------- validation
 
-    private Row validate(RawRow raw, UUID shopId, UUID importId, Map<String, Item> existing,
+    private Row validate(RawRow raw, UUID shopId, UUID importId, Map<String, Item> existing, Set<String> productNames,
                          Map<String, Integer> firstSeen, Problems problems) {
         int before = problems.errorCount;
         int line = raw.line();
 
         String name = raw.get("name");
+        String product = null;
+        String variantSize = Product.clean(raw.get("size"));
+        String colour = Product.clean(raw.get("colour"));
+        if (raw.sized() && !name.isEmpty()) {
+            product = raw.productName();
+            name = Product.itemName(product, variantSize, colour);
+            if (product.length() > Product.MAX_NAME || (variantSize != null && variantSize.length() > Product.MAX_SIZE)
+                    || (colour != null && colour.length() > Product.MAX_COLOUR)) {
+                problems.error(line, "Too long. With sizes, a name can have " + Product.MAX_NAME + " characters, a size "
+                        + Product.MAX_SIZE + " and a colour " + Product.MAX_COLOUR + ".");
+            } else if (existing.containsKey(product.toLowerCase(Locale.ROOT))) {
+                problems.error(line, "\"" + product + "\" is already an item without sizes. Give this one another name.");
+            }
+        } else if (productNames.contains(name.toLowerCase(Locale.ROOT))) {
+            problems.error(line, "\"" + name + "\" comes in sizes or colours. Add the size or colour to this row.");
+        }
         if (name.isEmpty()) {
             problems.error(line, "Name is missing.");
         } else if (name.length() > 120) {
@@ -206,6 +246,13 @@ public class CsvImportService {
             problems.error(line, unitText.isEmpty()
                     ? "Unit is missing. Use kg, litre or piece."
                     : "Unit \"" + unitText + "\" is not recognised. Use kg, litre or piece.");
+        }
+
+        if (product != null && unit != null && unit != Unit.PIECE) {
+            problems.error(line, "Something with sizes or colours is sold by the piece.");
+        }
+        if (product != null && !(raw.get("pack_name") + raw.get("pack_size")).isEmpty()) {
+            problems.error(line, "Something with sizes or colours cannot have a pack. Leave the pack columns empty.");
         }
 
         Item item = name.isEmpty() ? null : existing.get(name.toLowerCase(Locale.ROOT));
@@ -323,7 +370,7 @@ public class CsvImportService {
         }
 
         if (problems.errorCount > before) return null;
-        return new Row(line, name, unit, packName, packSize, price, lowest, reorder, quantity, totalCost,
+        return new Row(line, name, product, variantSize, colour, unit, packName, packSize, price, lowest, reorder, quantity, totalCost,
                 requestId, item, alreadyApplied);
     }
 

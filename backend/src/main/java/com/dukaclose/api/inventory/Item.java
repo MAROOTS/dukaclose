@@ -36,6 +36,23 @@ public class Item extends BaseEntity {
     @Column(nullable = false, length = 20)
     private RecordStatus status = RecordStatus.ACTIVE;
 
+    /** The product this is one size or colour of. Null, like size and colour, for an ordinary item. */
+    private UUID productId;
+
+    @Column(length = Product.MAX_SIZE)
+    private String size;
+
+    @Column(length = Product.MAX_COLOUR)
+    private String colour;
+
+    /** One size and colour of a product, sold by the piece. */
+    public Item(Product product, String size, String colour) {
+        this(product.getBusinessId(), Product.itemName(product.getName(), size, colour), Unit.PIECE, null, null);
+        this.productId = product.getId();
+        this.size = size;
+        this.colour = colour;
+    }
+
     public Item(UUID businessId, String name, Unit unit, String packName, BigDecimal packSize) {
         this.businessId = businessId;
         this.name = name;

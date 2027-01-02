@@ -8,6 +8,8 @@ import ShopsPage from './pages/ShopsPage'
 import InventoryPage from './pages/InventoryPage'
 import ItemPage from './pages/ItemPage'
 import NewItemPage from './pages/NewItemPage'
+import NewProductPage from './pages/NewProductPage'
+import ProductPage from './pages/ProductPage'
 import ImportPage from './pages/ImportPage'
 import SalePage from './pages/SalePage'
 import SalesPage from './pages/SalesPage'
@@ -48,8 +50,10 @@ export default function App() {
                         <Route index element={<HomePage />} />
                         <Route path="stock" element={<InventoryPage />} />
                         <Route path="stock/:itemId" element={<ItemPage />} />
+                        <Route path="stock/product/:productId" element={<ProductPage />} />
                         <Route element={<RequireOwner />}>
                             <Route path="stock/new" element={<NewItemPage />} />
+                            <Route path="stock/new/sizes" element={<NewProductPage />} />
                             <Route path="stock/import" element={<ImportPage />} />
                             <Route path="shops" element={<ShopsPage />} />
                                 <Route element={<OwnerLayout />}>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
+import { ChevronRight } from 'lucide-react'
 import api, { errorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import LowestPrice from '../features/inventory/LowestPrice'
@@ -163,6 +164,14 @@ export default function NewItemPage() {
                     The item and its price go to every shop of {businessName}. The stock goes to {selectedShop.name} only.
                 </p>
             )}
+
+            <Link to="/stock/new/sizes" className="mt-6 flex max-w-md items-center justify-between gap-4 rounded-xl border border-line-strong bg-surface px-4 py-3.5 transition-colors hover:border-forest-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-600">
+                <span>
+                    <span className="block font-medium">Shoes or clothes?</span>
+                    <span className="block text-sm text-ink-soft">Add all the sizes and colours at once.</span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-ink-faint" aria-hidden="true" />
+            </Link>
 
             {done && (
                 <div className="mt-6 max-w-md">

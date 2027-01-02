@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react'
-import { Plus, Search } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { ChevronRight, Plus, Search } from 'lucide-react'
+import { byColour, groupRows, matches, priceText, totalOnHand, variantLabel } from '../../lib/products'
 import { formatKsh } from '../../lib/money'
 import { UNITS, formatQty } from '../../lib/units'
+import Sheet from '../../ui/Sheet'
 
 const LIMIT = 30
 
@@ -11,22 +13,69 @@ function reasonNotSellable(row) {
     return null
 }
 
+/** A product is blocked only when every size is, and then for the reason of its first size. */
+const reasonEntryBlocked = (entry) => (entry.rows.some((r) => !reasonNotSellable(r)) ? null : reasonNotSellable(entry.rows[0]))
+
+/** The sizes and colours of one product. What is sold out is shown, so the cashier can say so. */
+function SizeChoice({ entry, inCart, onPick }) {
+    const onePrice = new Set(entry.rows.map((r) => r.priceMinor)).size === 1
+    return (
+        <div className="mt-2">
+            <p className="text-ink-soft">{priceText(entry.rows)}</p>
+            <div className="mt-5 space-y-5">
+                {byColour(entry.rows).map(({ colour, rows }) => (
+                    <div key={colour ?? ''}>
+                        {colour && <h3 className="mb-2 text-sm font-semibold">{colour}</h3>}
+                        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+                            {rows.map((r) => {
+                                const blocked = reasonNotSellable(r)
+                                const qty = inCart[r.itemId]
+                                return (
+                                    <button key={r.itemId} type="button" disabled={Boolean(blocked)} onClick={() => onPick(r)} aria-label={variantLabel(r)}
+                                            className="min-h-16 rounded-xl border border-line-strong px-2 py-2 text-center transition-colors hover:border-forest-600 hover:bg-forest-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-600 disabled:cursor-not-allowed disabled:border-dashed disabled:bg-transparent disabled:text-ink-faint">
+                                        <span className="block truncate text-lg font-semibold">{r.size ?? 'Choose'}</span>
+                                        <span className="block text-xs tabular-nums text-ink-soft">
+                                            {qty ? `${qty} in sale` : blocked ? (Number(r.onHand) <= 0 ? 'Sold out' : 'No price') : `${Number(r.onHand)} left`}
+                                        </span>
+                                        {!onePrice && !blocked && <span className="block text-xs tabular-nums">{formatKsh(r.priceMinor)}</span>}
+                                    </button>
+                                )
+                            })}
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    )
+}
+
 export default function ItemPicker({ rows, inCart, onAdd }) {
     const [query, setQuery] = useState('')
-    const needle = query.trim().toLowerCase()
+    const [openId, setOpenId] = useState(null) // the product whose sizes are on screen
+    const sheet = useRef(null)
+    const needle = query.trim()
 
-    const matches = useMemo(
+    const entries = useMemo(() => groupRows(rows), [rows])
+    const found = useMemo(
         () =>
             needle
-                ? rows.filter((r) => r.name.toLowerCase().includes(needle))
-                : rows.filter((r) => !reasonNotSellable(r)), // with no search, show only what can be sold
-        [rows, needle],
+                // "air 42" finds the shoe, and its sizes open from there
+                ? entries.filter((e) => e.rows.some((r) => matches(r.name, needle)))
+                : entries.filter((e) => !reasonEntryBlocked(e)), // with no search, show only what can be sold
+        [entries, needle],
     )
-    const shown = matches.slice(0, LIMIT)
+    const shown = found.slice(0, LIMIT)
+    const open = entries.find((e) => e.id === openId)
 
     function handleAdd(row) {
         onAdd(row)
         setQuery('')
+    }
+
+    function handleTap(entry) {
+        if (!entry.isProduct) return handleAdd(entry.rows[0])
+        setOpenId(entry.id)
+        sheet.current.showModal()
     }
 
     return (
@@ -56,50 +105,56 @@ export default function ItemPicker({ rows, inCart, onAdd }) {
                 </p>
             ) : (
                 <ul className="mt-4 divide-y divide-line border-y border-line">
-                    {shown.map((r) => {
-                        const blocked = reasonNotSellable(r)
-                        const qty = inCart[r.itemId]
+                    {shown.map((entry) => {
+                        const blocked = reasonEntryBlocked(entry)
+                        const { unit } = entry.rows[0]
+                        const qty = entry.rows.reduce((sum, r) => sum + (Number(inCart[r.itemId]) || 0), 0)
+                        const low = !entry.isProduct && entry.rows[0].lowStock
                         return (
-                            <li key={r.itemId}>
+                            <li key={entry.id}>
                                 <button
                                     type="button"
                                     disabled={Boolean(blocked)}
-                                    onClick={() => handleAdd(r)}
+                                    onClick={() => handleTap(entry)}
+                                    aria-haspopup={entry.isProduct ? 'dialog' : undefined}
                                     className="flex w-full items-center justify-between gap-4 py-4 text-left transition-colors hover:bg-ink/[0.03] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-forest-600 disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-transparent"
                                 >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{r.name}</span>
-                    <span className="block text-sm text-ink-soft">
-                      {blocked ?? `${formatKsh(r.priceMinor)} per ${UNITS[r.unit].short}`}
-                    </span>
-                  </span>
+                                    <span className="min-w-0">
+                                        <span className="block truncate font-medium">{entry.name}</span>
+                                        <span className="block text-sm text-ink-soft">
+                                            {blocked ?? (entry.isProduct ? priceText(entry.rows) : `${priceText(entry.rows)} per ${UNITS[unit].short}`)}
+                                        </span>
+                                    </span>
                                     <span className="flex shrink-0 items-center gap-3">
-                    {!blocked && (
-                        <span className={`text-sm tabular-nums ${r.lowStock ? 'text-ledger' : 'text-ink-soft'}`}>
-                        {formatQty(r.onHand, r.unit)} left
-                      </span>
-                    )}
-                                        {qty ? (
-                                            <span className="rounded-full bg-forest-100 px-2.5 py-1 text-sm font-medium tabular-nums text-forest-800">
-                        {qty} in sale
-                      </span>
-                                        ) : (
-                                            !blocked && (
-                                                <span className="flex h-9 w-9 items-center justify-center rounded-full border border-line-strong text-forest-700">
-                          <Plus className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                                            )
+                                        {!blocked && (
+                                            <span className={`text-sm tabular-nums ${low ? 'text-ledger' : 'text-ink-soft'}`}>
+                                                {formatQty(totalOnHand(entry.rows), unit)} left
+                                            </span>
                                         )}
-                  </span>
+                                        {qty > 0 && (
+                                            <span className="rounded-full bg-forest-100 px-2.5 py-1 text-sm font-medium tabular-nums text-forest-800">
+                                                {Number(qty.toFixed(3))} in sale
+                                            </span>
+                                        )}
+                                        {!blocked && (entry.isProduct || !qty) && (
+                                            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-line-strong text-forest-700">
+                                                {entry.isProduct ? <ChevronRight className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+                                            </span>
+                                        )}
+                                    </span>
                                 </button>
                             </li>
                         )
                     })}
                 </ul>
             )}
-            {matches.length > LIMIT && (
-                <p className="mt-3 text-sm text-ink-soft">Showing {LIMIT} of {matches.length}. Type more to narrow it down.</p>
+            {found.length > LIMIT && (
+                <p className="mt-3 text-sm text-ink-soft">Showing {LIMIT} of {found.length}. Type more to narrow it down.</p>
             )}
+
+            <Sheet ref={sheet} title={open?.name ?? ''} onClose={() => setOpenId(null)}>
+                {open && <SizeChoice entry={open} inCart={inCart} onPick={(row) => { handleAdd(row); sheet.current.close() }} />}
+            </Sheet>
         </div>
     )
 }

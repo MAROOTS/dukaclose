@@ -12,7 +12,7 @@ import {
 
 import { useAuth } from '../auth/AuthContext'
 import { useInventory } from '../hooks/useInventory'
-import { formatKsh } from '../lib/money'
+import { groupRows, matches, priceText, totalOnHand, variantCount } from '../lib/products'
 import { UNITS, formatQty } from '../lib/units'
 import Alert from '../ui/Alert'
 import { buttonClass } from '../ui/Button'
@@ -27,17 +27,19 @@ export default function InventoryPage() {
 
     const lowOnly = params.get('low') === '1'
     const canManage = selectedShop?.role === 'OWNER'
-    const lowCount = rows.filter((r) => r.lowStock).length
+    // a shoe in ten sizes is one item here, and low when any size is
+    const entries = useMemo(() => groupRows(rows), [rows])
+    const lowCount = entries.filter((e) => e.rows.some((r) => r.lowStock)).length
 
     const visible = useMemo(() => {
-        const needle = query.trim().toLowerCase()
+        const needle = query.trim()
 
-        return rows.filter(
-            (r) =>
-                (!needle || r.name.toLowerCase().includes(needle)) &&
-                (!lowOnly || r.lowStock),
+        return entries.filter(
+            (e) =>
+                (!needle || e.rows.some((r) => matches(r.name, needle))) &&
+                (!lowOnly || e.rows.some((r) => r.lowStock)),
         )
-    }, [rows, query, lowOnly])
+    }, [entries, query, lowOnly])
 
     if (!selectedShop) {
         return (
@@ -114,7 +116,7 @@ export default function InventoryPage() {
                             Total items
                         </p>
                         <p className="mt-2 font-display text-3xl font-semibold tracking-tight tabular-nums text-ink">
-                            {rows.length}
+                            {entries.length}
                         </p>
                         <p className="mt-1 text-xs text-ink-faint">
                             Products in your inventory
@@ -209,7 +211,7 @@ export default function InventoryPage() {
                             <span className="font-semibold text-ink">
                                 {visible.length}
                             </span>{' '}
-                            of {rows.length} items
+                            of {entries.length} items
                         </p>
 
                         {lowOnly && (
@@ -281,10 +283,14 @@ export default function InventoryPage() {
                     </div>
                 ) : (
                     <ul className="space-y-3">
-                        {visible.map((r) => (
-                            <li key={r.itemId}>
+                        {visible.map((e) => {
+                            const low = e.rows.filter((r) => r.lowStock).length
+                            const unit = e.rows[0].unit
+                            const price = priceText(e.rows)
+                            return (
+                            <li key={e.id}>
                                 <Link
-                                    to={`/stock/${r.itemId}`}
+                                    to={e.isProduct ? `/stock/product/${e.id}` : `/stock/${e.id}`}
                                     className="group flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm shadow-ink/[0.02] transition-all duration-200 hover:-translate-y-0.5 hover:border-forest-600/30 hover:shadow-md hover:shadow-ink/[0.05] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-600 sm:gap-5 sm:p-5"
                                 >
                                     {/* Product details */}
@@ -295,19 +301,23 @@ export default function InventoryPage() {
 
                                         <div className="min-w-0">
                                             <p className="truncate font-semibold text-ink transition-colors group-hover:text-forest-600">
-                                                {r.name}
+                                                {e.name}
                                             </p>
 
                                             <p className="mt-1 truncate text-xs text-ink-soft sm:text-sm">
-                                                {r.priceMinor === null
+                                                {price === null
                                                     ? 'No price set'
-                                                    : `${formatKsh(r.priceMinor)} per ${UNITS[r.unit].short}`}
+                                                    : e.isProduct ? price : `${price} per ${UNITS[unit].short}`}
                                             </p>
 
-                                            {r.lowStock && (
+                                            {e.isProduct && (
+                                                <p className="text-xs text-ink-soft sm:text-sm">{variantCount(e.rows)}</p>
+                                            )}
+
+                                            {low > 0 && (
                                                 <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-ledger/[0.09] px-2.5 py-1 text-[11px] font-semibold text-ledger">
                                                     <AlertTriangle className="h-3 w-3" />
-                                                    Low stock
+                                                    {e.isProduct ? `${low} ${low === 1 ? 'size' : 'sizes'} low` : 'Low stock'}
                                                 </span>
                                             )}
                                         </div>
@@ -322,12 +332,12 @@ export default function InventoryPage() {
 
                                             <p
                                                 className={`mt-1 font-display text-lg font-semibold tabular-nums sm:text-xl ${
-                                                    r.lowStock
+                                                    low > 0 && !e.isProduct
                                                         ? 'text-ledger'
                                                         : 'text-ink'
                                                 }`}
                                             >
-                                                {formatQty(r.onHand, r.unit)}
+                                                {formatQty(totalOnHand(e.rows), unit)}
                                             </p>
                                         </div>
 
@@ -335,7 +345,8 @@ export default function InventoryPage() {
                                     </div>
                                 </Link>
                             </li>
-                        ))}
+                            )
+                        })}
                     </ul>
                 )}
             </section>
